@@ -29,7 +29,6 @@
     };
   </script>
   <style>
-    /* Animazione linea di scansione per la fotocamera */
     @keyframes scanLine {
       0% { transform: translateY(0); opacity: 0.9; }
       50% { transform: translateY(152px); opacity: 1; }
@@ -38,13 +37,11 @@
     .scan-beam {
       animation: scanLine 2.4s ease-in-out infinite;
     }
-    /* Nasconde scrollbar orizzontali nelle pillole */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
-  <!-- Contenitore principale mobile-first -->
   <div id="app" class="min-h-screen flex flex-col max-w-2xl mx-auto bg-slate-50 relative pb-24">
     <!-- Header superiore -->
     <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
@@ -66,7 +63,7 @@
       </div>
     </header>
 
-    <!-- Toast / Messaggio di feedback (mai alert()) -->
+    <!-- Toast -->
     <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 w-[92%] max-w-md">
       <div id="toastInner" class="rounded-2xl px-4 py-3 text-sm font-medium shadow-lg border flex items-center gap-2.5 bg-slate-900 text-white border-slate-800">
         <span id="toastIcon">✓</span>
@@ -78,14 +75,16 @@
     <main class="flex-1 px-4 pt-4 space-y-4">
       <!-- TAB 1: SCANNER -->
       <section id="tab-scanner" class="space-y-4" aria-label="Scanner e inserimento prezzo">
-        <!-- Card Fotocamera / BarcodeDetector -->
         <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
-          <div class="p-4 flex items-center justify-between border-b border-slate-100">
+          <div class="p-4 flex items-center justify-between border-b border-slate-100 gap-2">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Scansione Barcode</h2>
-              <p id="cameraStatus" class="text-xs text-slate-500">EAN-13, UPC-A, Code 128</p>
+              <p id="cameraStatus" class="text-xs text-slate-500">EAN-8, EAN-13, UPC-A · Verifica checksum attiva</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnTorch" type="button" disabled title="Torcia fotocamera" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-400 transition">
+                Torcia
+              </button>
               <button id="btnToggleCamera" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white transition shadow-sm">
                 Avvia fotocamera
               </button>
@@ -103,18 +102,20 @@
                 </svg>
               </div>
               <p class="text-xs font-medium text-slate-300">Fotocamera in standby</p>
-              <p class="text-[11px] text-slate-400 mt-1">Usa un codice di esempio qui sotto o inseriscilo manualmente.</p>
+              <p class="text-[11px] text-slate-400 mt-1">Su lattine curve tieni il telefono a ~12–18 cm e usa la torcia se serve.</p>
             </div>
 
-            <!-- Mirino di scansione attivo -->
-            <div id="scanOverlay" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center">
+            <div id="scanOverlay" class="hidden absolute inset-0 pointer-events-none flex flex-col items-center justify-center gap-2">
               <div class="w-64 h-40 border-2 border-white/80 rounded-2xl relative overflow-hidden shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]">
                 <div class="scan-beam w-full h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
               </div>
+              <span id="scanVoteHint" class="px-2.5 py-1 rounded-full bg-slate-950/80 text-emerald-300 text-[11px] font-semibold">
+                Inquadra il codice…
+              </span>
             </div>
           </div>
 
-          <!-- Codici di test precaricati -->
+          <!-- Codici demo -->
           <div class="p-3.5 bg-slate-50/80 border-t border-slate-100">
             <div class="flex items-center justify-between mb-2">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Prova rapida con codici demo</span>
@@ -131,7 +132,6 @@
             <button id="btnClearForm" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800">Pulisci</button>
           </div>
 
-          <!-- Barcode + Importo -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="barcodeInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Codice a barre *</label>
@@ -141,10 +141,11 @@
                   type="text"
                   inputmode="numeric"
                   required
-                  placeholder="es. 8001841234567"
+                  placeholder="es. 40608006"
                   class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 />
               </div>
+              <p id="barcodeChecksumHint" class="text-[11px] text-slate-400 mt-1"></p>
             </div>
 
             <div>
@@ -164,7 +165,6 @@
             </div>
           </div>
 
-          <!-- Rivenditore -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label for="storeSelect" class="block text-xs font-semibold text-slate-700">Rivenditore *</label>
@@ -177,10 +177,9 @@
             ></select>
           </div>
 
-          <!-- Nome / Formato -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="productNameInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Nome detersivo (opzionale)</label>
+              <label for="productNameInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Nome detersivo / prodotto</label>
               <input
                 id="productNameInput"
                 type="text"
@@ -193,7 +192,7 @@
               <input
                 id="formatInput"
                 type="text"
-                placeholder="es. Flacone, Eco-ricarica"
+                placeholder="es. Flacone, Lattina 330ml"
                 class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
               />
             </div>
@@ -237,7 +236,6 @@
             </div>
           </div>
 
-          <!-- Nota / Offerta -->
           <div>
             <label for="noteInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Nota o promozione (opzionale)</label>
             <input
@@ -259,7 +257,6 @@
 
       <!-- TAB 2: CONFRONTA -->
       <section id="tab-compare" class="hidden space-y-4" aria-label="Confronto prezzi tra rivenditori">
-        <!-- Barra ricerca e filtro negozio -->
         <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
           <div class="relative">
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -284,7 +281,6 @@
             </button>
           </div>
 
-          <!-- Selettore modalità di confronto (totale vs unitario) -->
           <div class="pt-1">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Confronta per</div>
             <div id="compareModeGroup" class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl" role="tablist" aria-label="Modalità di confronto">
@@ -301,13 +297,11 @@
           </div>
         </div>
 
-        <!-- Lista confronti raggruppati per barcode -->
         <div id="compareList" class="space-y-3"></div>
       </section>
 
       <!-- TAB 3: NEGOZI & BACKUP -->
       <section id="tab-stores" class="hidden space-y-4" aria-label="Gestione negozi e backup dati">
-        <!-- Aggiungi rivenditore personalizzato -->
         <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
           <h2 class="text-sm font-bold text-slate-900">Aggiungi rivenditore personalizzato</h2>
           <form id="addStoreForm" class="flex gap-2">
@@ -325,7 +319,6 @@
           <div id="storesChips" class="flex flex-wrap gap-2 pt-1"></div>
         </div>
 
-        <!-- Backup JSON -->
         <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
           <h2 class="text-sm font-bold text-slate-900">Backup &amp; Ripristino (JSON)</h2>
           <p class="text-xs text-slate-500">I dati sono salvati in locale nel browser (<code class="font-mono text-slate-700">localStorage</code>). Esporta un file JSON per metterli al sicuro o condividerli.</p>
@@ -375,12 +368,8 @@
     </nav>
   </div>
 
+  <!-- Fallback ZXing opzionale (caricato solo se BarcodeDetector non è disponibile) -->
   <script>
-    /**
-     * DetersiviScan — Logica applicativa completa
-     * Persistenza in localStorage, scansione BarcodeDetector con fallback manuale,
-     * confronto prezzi per barcode, gestione rivenditori e backup JSON.
-     */
     (function () {
       const STORAGE_KEYS = {
         ENTRIES: 'detersiviscan_entries_v1',
@@ -388,16 +377,8 @@
       };
 
       const DEFAULT_STORES = [
-        'Risparmio Casa',
-        'Conad',
-        'PIM',
-        'PAM',
-        'Acqua e Sapone',
-        'Pewex',
-        'Carrefour',
-        "Maury's",
-        'Tigotà',
-        'Esselunga',
+        'Risparmio Casa', 'Conad', 'PIM', 'PAM', 'Acqua e Sapone',
+        'Pewex', 'Carrefour', "Maury's", 'Tigotà', 'Esselunga',
       ];
 
       const DEMO_PRODUCTS = [
@@ -438,21 +419,22 @@
         },
       ];
 
-      // Stato applicativo
       let state = {
         activeTab: 'scanner',
         entries: [],
         customStores: [],
         searchQuery: '',
         filterStore: '',
-        compareMode: 'total', // 'total' | 'per_l' | 'per_wash'
+        compareMode: 'total',
         cameraActive: false,
+        torchOn: false,
         stream: null,
         scanRafId: null,
         detector: null,
+        voteMap: new Map(), // codice -> conteggio letture consecutive/recenti
+        lastVoteReset: 0,
       };
 
-      // Elementi DOM
       const el = {
         headerStats: document.getElementById('headerStats'),
         toast: document.getElementById('toast'),
@@ -465,15 +447,18 @@
         },
         navBtns: document.querySelectorAll('.nav-btn'),
         cameraStatus: document.getElementById('cameraStatus'),
+        btnTorch: document.getElementById('btnTorch'),
         btnToggleCamera: document.getElementById('btnToggleCamera'),
         cameraVideo: document.getElementById('cameraVideo'),
         cameraPlaceholder: document.getElementById('cameraPlaceholder'),
         scanOverlay: document.getElementById('scanOverlay'),
+        scanVoteHint: document.getElementById('scanVoteHint'),
         demoCodes: document.getElementById('demoCodes'),
         priceForm: document.getElementById('priceForm'),
         btnClearForm: document.getElementById('btnClearForm'),
         btnQuickAddStore: document.getElementById('btnQuickAddStore'),
         barcodeInput: document.getElementById('barcodeInput'),
+        barcodeChecksumHint: document.getElementById('barcodeChecksumHint'),
         priceInput: document.getElementById('priceInput'),
         storeSelect: document.getElementById('storeSelect'),
         productNameInput: document.getElementById('productNameInput'),
@@ -496,7 +481,39 @@
         btnClearAllData: document.getElementById('btnClearAllData'),
       };
 
-      // Utilità
+      // Verifica checksum EAN-8, EAN-13, UPC-A (GTIN)
+      function isValidGtinChecksum(code) {
+        const digits = String(code || '').replace(/\D/g, '');
+        if (![8, 12, 13, 14].includes(digits.length)) return null; // non applicabile
+        const arr = digits.split('').map(Number);
+        const checkDigit = arr.pop();
+        let sum = 0;
+        for (let i = arr.length - 1, pos = 1; i >= 0; i--, pos++) {
+          sum += arr[i] * (pos % 2 === 1 ? 3 : 1);
+        }
+        const calc = (10 - (sum % 10)) % 10;
+        return calc === checkDigit;
+      }
+
+      function updateBarcodeChecksumHint() {
+        const val = el.barcodeInput.value.trim();
+        if (!val) {
+          el.barcodeChecksumHint.textContent = '';
+          el.barcodeChecksumHint.className = 'text-[11px] text-slate-400 mt-1';
+          return;
+        }
+        const chk = isValidGtinChecksum(val);
+        if (chk === true) {
+          el.barcodeChecksumHint.textContent = 'Checksum EAN/UPC valida';
+          el.barcodeChecksumHint.className = 'text-[11px] font-medium text-emerald-700 mt-1';
+        } else if (chk === false) {
+          el.barcodeChecksumHint.textContent = 'Attenzione: checksum EAN/UPC non torna (verifica le cifre sulla lattina)';
+          el.barcodeChecksumHint.className = 'text-[11px] font-medium text-amber-700 mt-1';
+        } else {
+          el.barcodeChecksumHint.textContent = '';
+        }
+      }
+
       function showToast(message, type = 'info') {
         const palette = {
           success: 'bg-emerald-700 text-white border-emerald-600',
@@ -515,15 +532,13 @@
       }
 
       function getAllStores() {
-        const merged = [...DEFAULT_STORES, ...state.customStores];
-        return Array.from(new Set(merged.map((s) => s.trim()).filter(Boolean)));
+        return Array.from(new Set([...DEFAULT_STORES, ...state.customStores].map((s) => s.trim()).filter(Boolean)));
       }
 
       function formatEur(val) {
         return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(val);
       }
 
-      // Calcolo prezzi unitari (compatibile anche con record JSON privi di campi unità)
       function normalizeUnitType(raw) {
         const val = String(raw || 'none').toLowerCase().trim();
         if (['l', 'litri', 'liter', 'liters'].includes(val)) return 'l';
@@ -539,91 +554,48 @@
         const uType = normalizeUnitType(unitType);
         const uVal = Number(unitValue);
         const valid = Number.isFinite(p) && p > 0 && Number.isFinite(uVal) && uVal > 0;
-
-        const result = {
-          unitType: uType,
-          unitValue: valid ? uVal : null,
-          perL: null,       // €/L (da L o ml)
-          perWash: null,    // €/lavaggio
-          perKg: null,      // €/kg (da kg o g)
-          unitLabel: null,  // es. "€ 5,19 / L", "€ 0,27 / lav.", "€ 4,20 / kg"
-        };
-
+        const result = { unitType: uType, unitValue: valid ? uVal : null, perL: null, perWash: null, perKg: null, unitLabel: null };
         if (!valid || uType === 'none') return result;
-
-        if (uType === 'l') {
-          result.perL = p / uVal;
-          result.unitLabel = `${formatEur(result.perL)} / L`;
-        } else if (uType === 'ml') {
-          const liters = uVal / 1000;
-          result.perL = p / liters;
-          result.unitLabel = `${formatEur(result.perL)} / L`;
-        } else if (uType === 'washes') {
-          result.perWash = p / uVal;
-          result.unitLabel = `${formatEur(result.perWash)} / lav.`;
-        } else if (uType === 'kg') {
-          result.perKg = p / uVal;
-          result.unitLabel = `${formatEur(result.perKg)} / kg`;
-        } else if (uType === 'g') {
-          const kg = uVal / 1000;
-          result.perKg = p / kg;
-          result.unitLabel = `${formatEur(result.perKg)} / kg`;
-        }
+        if (uType === 'l') { result.perL = p / uVal; result.unitLabel = `${formatEur(result.perL)} / L`; }
+        else if (uType === 'ml') { result.perL = p / (uVal / 1000); result.unitLabel = `${formatEur(result.perL)} / L`; }
+        else if (uType === 'washes') { result.perWash = p / uVal; result.unitLabel = `${formatEur(result.perWash)} / lav.`; }
+        else if (uType === 'kg') { result.perKg = p / uVal; result.unitLabel = `${formatEur(result.perKg)} / kg`; }
+        else if (uType === 'g') { result.perKg = p / (uVal / 1000); result.unitLabel = `${formatEur(result.perKg)} / kg`; }
         return result;
       }
 
       function updateUnitInputState() {
-        const uType = el.unitTypeSelect.value;
-        const isEnabled = uType !== 'none';
+        const isEnabled = el.unitTypeSelect.value !== 'none';
         el.unitValueInput.disabled = !isEnabled;
-        if (!isEnabled) {
-          el.unitValueInput.value = '';
-        }
+        if (!isEnabled) el.unitValueInput.value = '';
         updateUnitPreviewBadge();
       }
 
       function updateUnitPreviewBadge() {
-        const price = parseFloat(el.priceInput.value);
-        const uType = el.unitTypeSelect.value;
-        const uVal = parseFloat(el.unitValueInput.value);
-        const metrics = computeUnitMetrics(price, uType, uVal);
-
+        const metrics = computeUnitMetrics(parseFloat(el.priceInput.value), el.unitTypeSelect.value, parseFloat(el.unitValueInput.value));
         if (metrics.unitLabel) {
           el.unitPreviewBadge.textContent = `Unitario: ${metrics.unitLabel}`;
-          el.unitPreviewBadge.className =
-            'text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full';
+          el.unitPreviewBadge.className = 'text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full';
         } else {
           el.unitPreviewBadge.textContent = 'Prezzo unitario: —';
-          el.unitPreviewBadge.className =
-            'text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full';
+          el.unitPreviewBadge.className = 'text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full';
         }
       }
 
       function formatDate(iso) {
-        try {
-          return new Date(iso).toLocaleDateString('it-IT', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          });
-        } catch {
-          return '';
-        }
+        try { return new Date(iso).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' }); }
+        catch { return ''; }
       }
 
       function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
           localStorage.setItem(STORAGE_KEYS.CUSTOM_STORES, JSON.stringify(state.customStores));
-        } catch (err) {
+        } catch {
           showToast('Impossibile salvare in localStorage', 'error');
         }
       }
@@ -635,14 +607,9 @@
           prod.samples.forEach((s, sIdx) => {
             rows.push({
               id: `demo-${pIdx}-${sIdx}-${Math.random().toString(36).slice(2, 7)}`,
-              barcode: prod.barcode,
-              name: prod.name,
-              format: prod.format,
-              unitType: prod.unitType,
-              unitValue: prod.unitValue,
-              store: s.store,
-              price: Number(s.price),
-              note: s.note,
+              barcode: prod.barcode, name: prod.name, format: prod.format,
+              unitType: prod.unitType, unitValue: prod.unitValue,
+              store: s.store, price: Number(s.price), note: s.note,
               createdAt: new Date(now - s.daysAgo * 86400000).toISOString(),
             });
           });
@@ -656,21 +623,13 @@
         const store = String(raw.store || '').trim();
         const price = Number(raw.price);
         if (!barcode || !store || !Number.isFinite(price) || price <= 0) return null;
-
         const unitType = normalizeUnitType(raw.unitType);
         const rawUnitVal = Number(raw.unitValue);
         const unitValue = unitType !== 'none' && Number.isFinite(rawUnitVal) && rawUnitVal > 0 ? rawUnitVal : null;
-
         return {
           id: String(raw.id || `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
-          barcode,
-          name: String(raw.name || '').trim(),
-          format: String(raw.format || '').trim(),
-          unitType,
-          unitValue,
-          store,
-          price,
-          note: String(raw.note || '').trim(),
+          barcode, name: String(raw.name || '').trim(), format: String(raw.format || '').trim(),
+          unitType, unitValue, store, price, note: String(raw.note || '').trim(),
           createdAt: raw.createdAt || new Date().toISOString(),
         };
       }
@@ -685,9 +644,7 @@
             saveState();
           } else {
             const parsed = JSON.parse(rawEntries) || [];
-            state.entries = Array.isArray(parsed)
-              ? parsed.map(sanitizeImportedEntry).filter(Boolean)
-              : [];
+            state.entries = Array.isArray(parsed) ? parsed.map(sanitizeImportedEntry).filter(Boolean) : [];
           }
         } catch {
           state.entries = buildDemoEntries();
@@ -695,12 +652,9 @@
         }
       }
 
-      // Navigazione Tab
       function switchTab(tabName) {
         state.activeTab = tabName;
-        Object.entries(el.tabs).forEach(([key, section]) => {
-          section.classList.toggle('hidden', key !== tabName);
-        });
+        Object.entries(el.tabs).forEach(([key, section]) => section.classList.toggle('hidden', key !== tabName));
         el.navBtns.forEach((btn) => {
           const active = btn.dataset.tab === tabName;
           btn.classList.toggle('text-indigo-600', active);
@@ -709,52 +663,28 @@
           btn.classList.toggle('text-slate-500', !active);
           btn.classList.toggle('font-medium', !active);
         });
-        if (tabName !== 'scanner') {
-          stopCamera();
-        }
-        if (tabName === 'compare') {
-          renderCompare();
-        } else if (tabName === 'stores') {
-          renderStoresTab();
-        }
+        if (tabName !== 'scanner') stopCamera();
+        if (tabName === 'compare') renderCompare();
+        else if (tabName === 'stores') renderStoresTab();
       }
 
-      // Rendering selettori rivenditori
       function renderStoreSelects() {
         const stores = getAllStores();
         const currentStore = el.storeSelect.value;
-        el.storeSelect.innerHTML = stores
-          .map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`)
-          .join('');
-        if (currentStore && stores.includes(currentStore)) {
-          el.storeSelect.value = currentStore;
-        }
-
+        el.storeSelect.innerHTML = stores.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        if (currentStore && stores.includes(currentStore)) el.storeSelect.value = currentStore;
         const currentFilter = state.filterStore;
-        el.filterStoreSelect.innerHTML =
-          '<option value="">Tutti i rivenditori</option>' +
-          stores.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        el.filterStoreSelect.innerHTML = '<option value="">Tutti i rivenditori</option>' + stores.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
         el.filterStoreSelect.value = currentFilter;
       }
 
       function renderDemoCodes() {
-        el.demoCodes.innerHTML = DEMO_PRODUCTS.map(
-          (p) => `
-          <button
-            type="button"
-            data-barcode="${escapeHtml(p.barcode)}"
-            data-name="${escapeHtml(p.name)}"
-            data-format="${escapeHtml(p.format)}"
-            data-unit-type="${escapeHtml(p.unitType || 'none')}"
-            data-unit-value="${escapeHtml(p.unitValue || '')}"
-            class="demo-chip shrink-0 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-left transition"
-          >
+        el.demoCodes.innerHTML = DEMO_PRODUCTS.map((p) => `
+          <button type="button" data-barcode="${escapeHtml(p.barcode)}" data-name="${escapeHtml(p.name)}" data-format="${escapeHtml(p.format)}" data-unit-type="${escapeHtml(p.unitType || 'none')}" data-unit-value="${escapeHtml(p.unitValue || '')}" class="demo-chip shrink-0 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-left transition">
             <div class="text-xs font-semibold text-slate-800">${escapeHtml(p.name)}</div>
             <div class="text-[10px] font-mono text-slate-500">${escapeHtml(p.barcode)}</div>
           </button>
-        `
-        ).join('');
-
+        `).join('');
         el.demoCodes.querySelectorAll('.demo-chip').forEach((btn) => {
           btn.addEventListener('click', () => {
             el.barcodeInput.value = btn.dataset.barcode;
@@ -764,6 +694,7 @@
             updateUnitInputState();
             el.unitValueInput.value = btn.dataset.unitValue || '';
             updateUnitPreviewBadge();
+            updateBarcodeChecksumHint();
             el.priceInput.focus();
             showToast(`Caricato ${btn.dataset.name}`, 'info');
           });
@@ -772,24 +703,51 @@
 
       function updateHeaderStats() {
         const uniqueBarcodes = new Set(state.entries.map((e) => e.barcode)).size;
-        el.headerStats.innerHTML = `
-          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
-            ${state.entries.length} rilevazioni · ${uniqueBarcodes} prodotti
-          </span>
-        `;
+        el.headerStats.innerHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">${state.entries.length} rilevazioni · ${uniqueBarcodes} prodotti</span>`;
       }
 
-      // Fotocamera & BarcodeDetector
+      function updateTorchAvailability() {
+        const track = state.stream && state.stream.getVideoTracks ? state.stream.getVideoTracks()[0] : null;
+        const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+        const supported = Boolean(caps && caps.torch);
+        el.btnTorch.disabled = !supported;
+        el.btnTorch.className = supported
+          ? (state.torchOn
+              ? 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-white transition'
+              : 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition')
+          : 'px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-400 transition';
+      }
+
+      async function toggleTorch() {
+        const track = state.stream && state.stream.getVideoTracks ? state.stream.getVideoTracks()[0] : null;
+        if (!track || !track.applyConstraints) return;
+        try {
+          state.torchOn = !state.torchOn;
+          await track.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+          updateTorchAvailability();
+        } catch {
+          state.torchOn = false;
+          updateTorchAvailability();
+          showToast('Torcia non supportata su questo dispositivo', 'info');
+        }
+      }
+
       async function startCamera() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           el.cameraStatus.textContent = 'Fotocamera non supportata in questo browser';
           showToast('Usa inserimento manuale o codici demo', 'info');
           return;
         }
-
         try {
+          state.voteMap.clear();
+          state.torchOn = false;
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' } },
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              focusMode: { ideal: 'continuous' },
+            },
             audio: false,
           });
           state.stream = stream;
@@ -799,9 +757,11 @@
           el.cameraPlaceholder.classList.add('hidden');
           el.scanOverlay.classList.remove('hidden');
           await el.cameraVideo.play();
+          updateTorchAvailability();
 
           el.btnToggleCamera.textContent = 'Ferma fotocamera';
-          el.cameraStatus.textContent = 'Fotocamera attiva — inquadra il barcode';
+          el.cameraStatus.textContent = 'Fotocamera attiva — conferma su 2 letture valide';
+          el.scanVoteHint.textContent = 'Inquadra il codice…';
 
           if ('BarcodeDetector' in window) {
             try {
@@ -815,7 +775,7 @@
           } else {
             el.cameraStatus.textContent = 'Scansione automatica non supportata: inserisci il codice a mano';
           }
-        } catch (err) {
+        } catch {
           el.cameraStatus.textContent = 'Permesso fotocamera negato o non disponibile';
           showToast('Impossibile accedere alla fotocamera', 'error');
         }
@@ -823,6 +783,7 @@
 
       function stopCamera() {
         state.cameraActive = false;
+        state.torchOn = false;
         if (state.scanRafId) {
           cancelAnimationFrame(state.scanRafId);
           state.scanRafId = null;
@@ -837,35 +798,60 @@
         el.cameraPlaceholder.classList.remove('hidden');
         el.scanOverlay.classList.add('hidden');
         el.btnToggleCamera.textContent = 'Avvia fotocamera';
-        el.cameraStatus.textContent = 'EAN-13, UPC-A, Code 128';
+        el.cameraStatus.textContent = 'EAN-8, EAN-13, UPC-A · Verifica checksum attiva';
+        updateTorchAvailability();
+      }
+
+      // Consenso multi-lettura + checksum per ridurre misread su lattine
+      function acceptCandidateBarcode(rawCode) {
+        const cleaned = String(rawCode || '').trim();
+        if (!cleaned) return null;
+        const now = Date.now();
+        if (now - state.lastVoteReset > 3500) {
+          state.voteMap.clear();
+          state.lastVoteReset = now;
+        }
+        const chk = isValidGtinChecksum(cleaned);
+        // Se il checksum è calcolabile e fallisce, richiedi 3 letture identiche; se valido, bastano 2
+        const requiredVotes = chk === false ? 3 : 2;
+        const prev = state.voteMap.get(cleaned) || 0;
+        const next = prev + 1;
+        state.voteMap.set(cleaned, next);
+        el.scanVoteHint.textContent = `Letto ${cleaned} (${next}/${requiredVotes})`;
+        if (next >= requiredVotes) {
+          return { code: cleaned, validChecksum: chk };
+        }
+        return null;
       }
 
       async function scanLoop() {
         if (!state.cameraActive || !state.detector || el.cameraVideo.readyState < 2) {
-          if (state.cameraActive) {
-            state.scanRafId = requestAnimationFrame(scanLoop);
-          }
+          if (state.cameraActive) state.scanRafId = requestAnimationFrame(scanLoop);
           return;
         }
         try {
           const barcodes = await state.detector.detect(el.cameraVideo);
           if (barcodes && barcodes.length > 0) {
-            const raw = (barcodes[0].rawValue || '').trim();
-            if (raw) {
-              el.barcodeInput.value = raw;
+            const accepted = acceptCandidateBarcode(barcodes[0].rawValue);
+            if (accepted) {
+              el.barcodeInput.value = accepted.code;
+              updateBarcodeChecksumHint();
               stopCamera();
               el.priceInput.focus();
-              showToast(`Codice rilevato: ${raw}`, 'success');
+              if (accepted.validChecksum === false) {
+                showToast(`Codice ${accepted.code} (checksum dubbia: verifica)`, 'info');
+              } else {
+                showToast(`Codice confermato: ${accepted.code}`, 'success');
+              }
               return;
             }
           }
         } catch {
-          // Ignora frame non decodificabili e continua
+          // Continua il loop
         }
         state.scanRafId = requestAnimationFrame(scanLoop);
       }
 
-      // Confronto prezzi (supporta Prezzo totale, €/L, €/lavaggio)
       function getMetricValueForEntry(item, mode) {
         const metrics = computeUnitMetrics(item.price, item.unitType, item.unitValue);
         if (mode === 'per_l') return metrics.perL;
@@ -897,147 +883,106 @@
         const filtered = state.entries.filter((entry) => {
           if (storeFilter && entry.store !== storeFilter) return false;
           if (!q) return true;
-          const hay = `${entry.barcode} ${entry.name} ${entry.format} ${entry.store} ${entry.note}`.toLowerCase();
-          return hay.includes(q);
+          return `${entry.barcode} ${entry.name} ${entry.format} ${entry.store} ${entry.note}`.toLowerCase().includes(q);
         });
 
         if (filtered.length === 0) {
-          el.compareList.innerHTML = `
-            <div class="bg-white rounded-3xl border border-slate-200/90 p-8 text-center">
-              <p class="text-sm font-semibold text-slate-700">Nessuna rilevazione trovata</p>
-              <p class="text-xs text-slate-500 mt-1">Prova a cambiare filtro o aggiungi una scansione nella tab Scanner.</p>
-            </div>
-          `;
+          el.compareList.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200/90 p-8 text-center"><p class="text-sm font-semibold text-slate-700">Nessuna rilevazione trovata</p><p class="text-xs text-slate-500 mt-1">Prova a cambiare filtro o aggiungi una scansione nella tab Scanner.</p></div>`;
           return;
         }
 
-        // Raggruppa per barcode
         const groupsMap = new Map();
         filtered.forEach((entry) => {
-          if (!groupsMap.has(entry.barcode)) {
-            groupsMap.set(entry.barcode, []);
-          }
+          if (!groupsMap.has(entry.barcode)) groupsMap.set(entry.barcode, []);
           groupsMap.get(entry.barcode).push(entry);
         });
 
-        const html = Array.from(groupsMap.entries())
-          .map(([barcode, items]) => {
-            const enriched = items.map((item) => {
-              const metrics = computeUnitMetrics(item.price, item.unitType, item.unitValue);
-              const metricVal = getMetricValueForEntry(item, mode);
-              return { item, metrics, metricVal };
-            });
+        const html = Array.from(groupsMap.entries()).map(([barcode, items]) => {
+          const enriched = items.map((item) => ({
+            item,
+            metrics: computeUnitMetrics(item.price, item.unitType, item.unitValue),
+            metricVal: getMetricValueForEntry(item, mode),
+          }));
+          const comparable = enriched.filter((e) => typeof e.metricVal === 'number' && Number.isFinite(e.metricVal));
+          const sorted = [...enriched].sort((a, b) => {
+            const aOk = typeof a.metricVal === 'number' && Number.isFinite(a.metricVal);
+            const bOk = typeof b.metricVal === 'number' && Number.isFinite(b.metricVal);
+            if (aOk && bOk && a.metricVal !== b.metricVal) return a.metricVal - b.metricVal;
+            if (aOk && !bOk) return -1;
+            if (!aOk && bOk) return 1;
+            return a.item.price - b.item.price || new Date(b.item.createdAt) - new Date(a.item.createdAt);
+          });
 
-            const comparable = enriched.filter((e) => typeof e.metricVal === 'number' && Number.isFinite(e.metricVal));
-            const sorted = [...enriched].sort((a, b) => {
-              const aOk = typeof a.metricVal === 'number' && Number.isFinite(a.metricVal);
-              const bOk = typeof b.metricVal === 'number' && Number.isFinite(b.metricVal);
-              if (aOk && bOk && a.metricVal !== b.metricVal) return a.metricVal - b.metricVal;
-              if (aOk && !bOk) return -1;
-              if (!aOk && bOk) return 1;
-              return a.item.price - b.item.price || new Date(b.item.createdAt) - new Date(a.item.createdAt);
-            });
+          const bestVal = comparable.length > 0 ? Math.min(...comparable.map((e) => e.metricVal)) : sorted[0].item.price;
+          const title = sorted.find((e) => e.item.name)?.item.name || `Prodotto ${barcode}`;
+          const format = sorted.find((e) => e.item.format)?.item.format || '';
+          const suffix = formatMetricSuffix(mode);
 
-            const bestVal = comparable.length > 0 ? Math.min(...comparable.map((e) => e.metricVal)) : sorted[0].item.price;
-            const title = sorted.find((e) => e.item.name)?.item.name || `Prodotto ${barcode}`;
-            const format = sorted.find((e) => e.item.format)?.item.format || '';
-            const suffix = formatMetricSuffix(mode);
+          const rowsHtml = sorted.map(({ item, metrics, metricVal }) => {
+            const hasComparable = typeof metricVal === 'number' && Number.isFinite(metricVal);
+            const isBest = hasComparable && Math.abs(metricVal - bestVal) < 1e-9;
+            const diffVal = hasComparable ? metricVal - bestVal : null;
+            const diffPct = hasComparable && bestVal > 0 ? (diffVal / bestVal) * 100 : null;
 
-            const rowsHtml = sorted
-              .map(({ item, metrics, metricVal }) => {
-                const hasComparable = typeof metricVal === 'number' && Number.isFinite(metricVal);
-                const isBest = hasComparable && Math.abs(metricVal - bestVal) < 1e-9;
-                const diffVal = hasComparable ? metricVal - bestVal : null;
-                const diffPct = hasComparable && bestVal > 0 ? (diffVal / bestVal) * 100 : null;
+            const deltaBadge = !hasComparable
+              ? '<span class="text-[11px] font-medium text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full">Dato unità assente</span>'
+              : isBest
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white">Miglior prezzo</span>'
+              : `<span class="text-[11px] font-semibold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full">+${formatEur(diffVal)}${suffix ? ` ${suffix}` : ''} (+${diffPct.toFixed(0)}%)</span>`;
 
-                let deltaBadge = '';
-                if (!hasComparable) {
-                  deltaBadge =
-                    '<span class="text-[11px] font-medium text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full">Dato unità assente</span>';
-                } else if (isBest) {
-                  deltaBadge =
-                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white">Miglior prezzo</span>';
-                } else {
-                  deltaBadge = `<span class="text-[11px] font-semibold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full">+${formatEur(diffVal)}${suffix ? ` ${suffix}` : ''} (+${diffPct.toFixed(0)}%)</span>`;
-                }
-
-                const primaryPriceText =
-                  mode === 'total'
-                    ? formatEur(item.price)
-                    : hasComparable
-                    ? `${formatEur(metricVal)} ${suffix}`
-                    : formatEur(item.price);
-
-                const secondaryPriceText =
-                  mode === 'total'
-                    ? metrics.unitLabel
-                      ? `Unitario: ${metrics.unitLabel}`
-                      : null
-                    : `Totale: ${formatEur(item.price)}${metrics.unitLabel ? ` · ${metrics.unitLabel}` : ''}`;
-
-                return `
-                  <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-2xl ${isBest ? 'bg-emerald-50/90 border border-emerald-200/80' : 'bg-slate-50 border border-slate-100'}">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-sm font-bold text-slate-900">${escapeHtml(item.store)}</span>
-                        ${deltaBadge}
-                      </div>
-                      <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
-                        <span>${formatDate(item.createdAt)}</span>
-                        ${secondaryPriceText ? `<span class="font-medium text-slate-600">· ${escapeHtml(secondaryPriceText)}</span>` : ''}
-                        ${item.note ? `<span>· ${escapeHtml(item.note)}</span>` : ''}
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-2.5 shrink-0">
-                      <span class="text-base font-extrabold ${isBest ? 'text-emerald-700' : 'text-slate-900'}">${escapeHtml(primaryPriceText)}</span>
-                      <button
-                        type="button"
-                        data-delete-id="${escapeHtml(item.id)}"
-                        title="Elimina rilevazione"
-                        class="delete-entry-btn p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                      >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                `;
-              })
-              .join('');
-
-            const headerPriceText =
-              comparable.length > 0
-                ? `${formatEur(bestVal)}${suffix ? ` ${suffix}` : ''}`
-                : formatEur(sorted[0].item.price);
+            const primaryPriceText = mode === 'total' ? formatEur(item.price) : hasComparable ? `${formatEur(metricVal)} ${suffix}` : formatEur(item.price);
+            const secondaryPriceText = mode === 'total'
+              ? (metrics.unitLabel ? `Unitario: ${metrics.unitLabel}` : null)
+              : `Totale: ${formatEur(item.price)}${metrics.unitLabel ? ` · ${metrics.unitLabel}` : ''}`;
 
             return `
-              <article class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-900">${escapeHtml(title)}</h3>
-                    <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span class="font-mono bg-slate-100 px-2 py-0.5 rounded-lg text-slate-700">${escapeHtml(barcode)}</span>
-                      ${format ? `<span>${escapeHtml(format)}</span>` : ''}
-                    </div>
+              <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-2xl ${isBest ? 'bg-emerald-50/90 border border-emerald-200/80' : 'bg-slate-50 border border-slate-100'}">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900">${escapeHtml(item.store)}</span>
+                    ${deltaBadge}
                   </div>
-                  <div class="text-right shrink-0">
-                    <div class="text-[10px] uppercase tracking-wider font-semibold text-emerald-700">Min ${mode === 'total' ? 'tot' : mode === 'per_l' ? '€/L' : '€/lav.'}</div>
-                    <div class="text-base font-extrabold text-emerald-700">${escapeHtml(headerPriceText)}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                    <span>${formatDate(item.createdAt)}</span>
+                    ${secondaryPriceText ? `<span class="font-medium text-slate-600">· ${escapeHtml(secondaryPriceText)}</span>` : ''}
+                    ${item.note ? `<span>· ${escapeHtml(item.note)}</span>` : ''}
                   </div>
                 </div>
-                <div class="space-y-2">${rowsHtml}</div>
-              </article>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="text-base font-extrabold ${isBest ? 'text-emerald-700' : 'text-slate-900'}">${escapeHtml(primaryPriceText)}</span>
+                  <button type="button" data-delete-id="${escapeHtml(item.id)}" title="Elimina rilevazione" class="delete-entry-btn p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  </button>
+                </div>
+              </div>
             `;
-          })
-          .join('');
+          }).join('');
+
+          const headerPriceText = comparable.length > 0 ? `${formatEur(bestVal)}${suffix ? ` ${suffix}` : ''}` : formatEur(sorted[0].item.price);
+          return `
+            <article class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">${escapeHtml(title)}</h3>
+                  <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                    <span class="font-mono bg-slate-100 px-2 py-0.5 rounded-lg text-slate-700">${escapeHtml(barcode)}</span>
+                    ${format ? `<span>${escapeHtml(format)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[10px] uppercase tracking-wider font-semibold text-emerald-700">Min ${mode === 'total' ? 'tot' : mode === 'per_l' ? '€/L' : '€/lav.'}</div>
+                  <div class="text-base font-extrabold text-emerald-700">${escapeHtml(headerPriceText)}</div>
+                </div>
+              </div>
+              <div class="space-y-2">${rowsHtml}</div>
+            </article>
+          `;
+        }).join('');
 
         el.compareList.innerHTML = html;
-
         el.compareList.querySelectorAll('.delete-entry-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const id = btn.dataset.deleteId;
-            state.entries = state.entries.filter((e) => e.id !== id);
+            state.entries = state.entries.filter((e) => e.id !== btn.dataset.deleteId);
             saveState();
             updateHeaderStats();
             renderCompare();
@@ -1046,27 +991,12 @@
         });
       }
 
-      // Tab Negozi & Backup
       function renderStoresTab() {
         const all = getAllStores();
-        el.storesChips.innerHTML = all
-          .map((store) => {
-            const isCustom = state.customStores.includes(store);
-            return `
-              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
-                isCustom ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-700'
-              }">
-                ${escapeHtml(store)}
-                ${
-                  isCustom
-                    ? `<button type="button" data-remove-store="${escapeHtml(store)}" class="remove-store-btn text-indigo-500 hover:text-rose-600 font-bold" title="Rimuovi">×</button>`
-                    : ''
-                }
-              </span>
-            `;
-          })
-          .join('');
-
+        el.storesChips.innerHTML = all.map((store) => {
+          const isCustom = state.customStores.includes(store);
+          return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${isCustom ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-700'}">${escapeHtml(store)}${isCustom ? `<button type="button" data-remove-store="${escapeHtml(store)}" class="remove-store-btn text-indigo-500 hover:text-rose-600 font-bold" title="Rimuovi">×</button>` : ''}</span>`;
+        }).join('');
         el.storesChips.querySelectorAll('.remove-store-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const name = btn.dataset.removeStore;
@@ -1082,8 +1012,7 @@
       function addCustomStore(rawName) {
         const name = String(rawName || '').trim();
         if (!name) return false;
-        const exists = getAllStores().some((s) => s.toLowerCase() === name.toLowerCase());
-        if (exists) {
+        if (getAllStores().some((s) => s.toLowerCase() === name.toLowerCase())) {
           showToast('Rivenditore già presente', 'info');
           return name;
         }
@@ -1095,28 +1024,13 @@
         return name;
       }
 
-      // Event Listeners
       function bindEvents() {
-        el.navBtns.forEach((btn) => {
-          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-        });
-
-        el.btnToggleCamera.addEventListener('click', () => {
-          if (state.cameraActive) stopCamera();
-          else startCamera();
-        });
-
-        el.btnQuickAddStore.addEventListener('click', () => {
-          switchTab('stores');
-          setTimeout(() => el.newStoreInput.focus(), 100);
-        });
-
-        el.btnClearForm.addEventListener('click', () => {
-          el.priceForm.reset();
-          updateUnitInputState();
-          el.barcodeInput.focus();
-        });
-
+        el.navBtns.forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+        el.btnToggleCamera.addEventListener('click', () => (state.cameraActive ? stopCamera() : startCamera()));
+        el.btnTorch.addEventListener('click', toggleTorch);
+        el.barcodeInput.addEventListener('input', updateBarcodeChecksumHint);
+        el.btnQuickAddStore.addEventListener('click', () => { switchTab('stores'); setTimeout(() => el.newStoreInput.focus(), 100); });
+        el.btnClearForm.addEventListener('click', () => { el.priceForm.reset(); updateUnitInputState(); updateBarcodeChecksumHint(); el.barcodeInput.focus(); });
         el.unitTypeSelect.addEventListener('change', updateUnitInputState);
         el.unitValueInput.addEventListener('input', updateUnitPreviewBadge);
         el.priceInput.addEventListener('input', updateUnitPreviewBadge);
@@ -1137,7 +1051,6 @@
             showToast('Controlla codice a barre, importo e negozio', 'error');
             return;
           }
-
           if (unitType !== 'none' && unitValue === null) {
             showToast('Inserisci un valore numerico valido per l’unità scelta', 'error');
             el.unitValueInput.focus();
@@ -1146,17 +1059,9 @@
 
           state.entries.unshift({
             id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            barcode,
-            name,
-            format,
-            unitType,
-            unitValue,
-            store,
-            price,
-            note,
+            barcode, name, format, unitType, unitValue, store, price, note,
             createdAt: new Date().toISOString(),
           });
-
           saveState();
           updateHeaderStats();
           el.priceInput.value = '';
@@ -1166,48 +1071,23 @@
           showToast(`Salvato ${formatEur(price)} da ${store}`, 'success');
         });
 
-        el.searchInput.addEventListener('input', (e) => {
-          state.searchQuery = e.target.value;
-          renderCompare();
-        });
-
-        el.filterStoreSelect.addEventListener('change', (e) => {
-          state.filterStore = e.target.value;
-          renderCompare();
-        });
-
+        el.searchInput.addEventListener('input', (e) => { state.searchQuery = e.target.value; renderCompare(); });
+        el.filterStoreSelect.addEventListener('change', (e) => { state.filterStore = e.target.value; renderCompare(); });
         el.btnResetFilters.addEventListener('click', () => {
-          state.searchQuery = '';
-          state.filterStore = '';
-          state.compareMode = 'total';
-          el.searchInput.value = '';
-          el.filterStoreSelect.value = '';
+          state.searchQuery = ''; state.filterStore = ''; state.compareMode = 'total';
+          el.searchInput.value = ''; el.filterStoreSelect.value = '';
           renderCompare();
         });
-
-        el.compareModeBtns.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.compareMode = btn.dataset.mode || 'total';
-            renderCompare();
-          });
-        });
+        el.compareModeBtns.forEach((btn) => btn.addEventListener('click', () => { state.compareMode = btn.dataset.mode || 'total'; renderCompare(); }));
 
         el.addStoreForm.addEventListener('submit', (e) => {
           e.preventDefault();
           const added = addCustomStore(el.newStoreInput.value);
-          if (added) {
-            el.storeSelect.value = added;
-            el.newStoreInput.value = '';
-          }
+          if (added) { el.storeSelect.value = added; el.newStoreInput.value = ''; }
         });
 
         el.btnExportJson.addEventListener('click', () => {
-          const payload = {
-            app: 'DetersiviScan',
-            exportedAt: new Date().toISOString(),
-            customStores: state.customStores,
-            entries: state.entries,
-          };
+          const payload = { app: 'DetersiviScan', exportedAt: new Date().toISOString(), customStores: state.customStores, entries: state.entries };
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -1222,18 +1102,11 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           try {
-            const text = await file.text();
-            const parsed = JSON.parse(text);
-            if (!Array.isArray(parsed.entries)) {
-              throw new Error('Formato non valido');
-            }
+            const parsed = JSON.parse(await file.text());
+            if (!Array.isArray(parsed.entries)) throw new Error('Formato non valido');
             state.entries = parsed.entries.map(sanitizeImportedEntry).filter(Boolean);
             state.customStores = Array.isArray(parsed.customStores) ? parsed.customStores : [];
-            saveState();
-            updateHeaderStats();
-            renderStoreSelects();
-            renderStoresTab();
-            renderCompare();
+            saveState(); updateHeaderStats(); renderStoreSelects(); renderStoresTab(); renderCompare();
             showToast(`Importate ${state.entries.length} rilevazioni`, 'success');
           } catch {
             showToast('File JSON non valido', 'error');
@@ -1243,32 +1116,23 @@
         });
 
         el.btnRestoreDemo.addEventListener('click', () => {
-          state.entries = buildDemoEntries();
-          saveState();
-          updateHeaderStats();
-          renderCompare();
+          state.entries = buildDemoEntries(); saveState(); updateHeaderStats(); renderCompare();
           showToast('Dati demo ripristinati', 'info');
         });
 
         el.btnClearAllData.addEventListener('click', () => {
-          state.entries = [];
-          state.customStores = [];
-          saveState();
-          updateHeaderStats();
-          renderStoreSelects();
-          renderStoresTab();
-          renderCompare();
+          state.entries = []; state.customStores = []; saveState(); updateHeaderStats(); renderStoreSelects(); renderStoresTab(); renderCompare();
           showToast('Tutti i dati locali sono stati eliminati', 'info');
         });
 
         window.addEventListener('pagehide', stopCamera);
       }
 
-      // Avvio
       loadState();
       renderStoreSelects();
       renderDemoCodes();
       updateUnitInputState();
+      updateBarcodeChecksumHint();
       updateHeaderStats();
       bindEvents();
     })();
