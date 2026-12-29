@@ -165,16 +165,28 @@
             </div>
           </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="storeSelect" class="block text-xs font-semibold text-slate-700">Rivenditore *</label>
-              <button id="btnQuickAddStore" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ Nuovo negozio</button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="storeSelect" class="block text-xs font-semibold text-slate-700">Rivenditore *</label>
+                <button id="btnQuickAddStore" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ Nuovo negozio</button>
+              </div>
+              <select
+                id="storeSelect"
+                required
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              ></select>
             </div>
-            <select
-              id="storeSelect"
-              required
-              class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
-            ></select>
+
+            <div>
+              <label for="purchaseDateInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Data di acquisto *</label>
+              <input
+                id="purchaseDateInput"
+                type="date"
+                required
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              />
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -258,6 +270,32 @@
       <!-- TAB 2: CONFRONTA -->
       <section id="tab-compare" class="hidden space-y-4" aria-label="Confronto prezzi tra rivenditori">
         <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Vista confronto</div>
+            <div id="viewModeGroup" class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl" role="tablist" aria-label="Vista confronto">
+              <button data-view="by_store" type="button" class="view-mode-btn py-2 px-3 rounded-xl text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">
+                Per negozio (mio carrello)
+              </button>
+              <button data-view="by_product" type="button" class="view-mode-btn py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                Tutti i prodotti
+              </button>
+            </div>
+          </div>
+
+          <div id="anchorStoreBox" class="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="anchorStoreSelect" class="text-xs font-bold text-indigo-950">Confronta i detersivi che compro da:</label>
+              <span id="anchorStoreBadge" class="text-[11px] font-semibold text-indigo-700"></span>
+            </div>
+            <select
+              id="anchorStoreSelect"
+              class="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+            ></select>
+            <p class="text-[11px] text-indigo-800/80">
+              Vengono mostrati solo i detersivi già registrati in questo negozio, affiancati ai prezzi rilevati negli altri negozi che frequenti.
+            </p>
+          </div>
+
           <div class="relative">
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
@@ -269,7 +307,7 @@
               class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
             />
           </div>
-          <div class="flex items-center gap-2">
+          <div id="filterStoreRow" class="flex items-center gap-2">
             <select
               id="filterStoreSelect"
               class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
@@ -282,7 +320,7 @@
           </div>
 
           <div class="pt-1">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Confronta per</div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Metrica di confronto</div>
             <div id="compareModeGroup" class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl" role="tablist" aria-label="Modalità di confronto">
               <button data-mode="total" type="button" class="compare-mode-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">
                 Prezzo totale
@@ -297,6 +335,7 @@
           </div>
         </div>
 
+        <div id="storeSummaryCard" class="hidden bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4"></div>
         <div id="compareList" class="space-y-3"></div>
       </section>
 
@@ -368,13 +407,14 @@
     </nav>
   </div>
 
-  <!-- Fallback ZXing opzionale (caricato solo se BarcodeDetector non è disponibile) -->
   <script>
     (function () {
       const STORAGE_KEYS = {
         ENTRIES: 'detersiviscan_entries_v1',
         CUSTOM_STORES: 'detersiviscan_custom_stores_v1',
       };
+
+      const STALE_DAYS_THRESHOLD = 30;
 
       const DEFAULT_STORES = [
         'Risparmio Casa', 'Conad', 'PIM', 'PAM', 'Acqua e Sapone',
@@ -391,7 +431,7 @@
           samples: [
             { store: 'Risparmio Casa', price: 6.49, note: 'Prezzo a scaffale', daysAgo: 2 },
             { store: 'Esselunga', price: 7.89, note: 'Carta Fìdaty', daysAgo: 5 },
-            { store: 'Acqua e Sapone', price: 6.99, note: 'Volantino', daysAgo: 1 },
+            { store: 'Acqua e Sapone', price: 6.99, note: 'Volantino', daysAgo: 42 },
           ],
         },
         {
@@ -414,7 +454,7 @@
           unitValue: 600,
           samples: [
             { store: 'Tigotà', price: 2.79, note: '', daysAgo: 4 },
-            { store: 'PAM', price: 3.10, note: '', daysAgo: 6 },
+            { store: 'PAM', price: 3.10, note: '', daysAgo: 36 },
           ],
         },
       ];
@@ -425,13 +465,15 @@
         customStores: [],
         searchQuery: '',
         filterStore: '',
+        anchorStore: '',
+        viewMode: 'by_store',
         compareMode: 'total',
         cameraActive: false,
         torchOn: false,
         stream: null,
         scanRafId: null,
         detector: null,
-        voteMap: new Map(), // codice -> conteggio letture consecutive/recenti
+        voteMap: new Map(),
         lastVoteReset: 0,
       };
 
@@ -461,16 +503,23 @@
         barcodeChecksumHint: document.getElementById('barcodeChecksumHint'),
         priceInput: document.getElementById('priceInput'),
         storeSelect: document.getElementById('storeSelect'),
+        purchaseDateInput: document.getElementById('purchaseDateInput'),
         productNameInput: document.getElementById('productNameInput'),
         formatInput: document.getElementById('formatInput'),
         unitTypeSelect: document.getElementById('unitTypeSelect'),
         unitValueInput: document.getElementById('unitValueInput'),
         unitPreviewBadge: document.getElementById('unitPreviewBadge'),
         noteInput: document.getElementById('noteInput'),
+        viewModeBtns: document.querySelectorAll('.view-mode-btn'),
+        anchorStoreBox: document.getElementById('anchorStoreBox'),
+        anchorStoreSelect: document.getElementById('anchorStoreSelect'),
+        anchorStoreBadge: document.getElementById('anchorStoreBadge'),
         searchInput: document.getElementById('searchInput'),
+        filterStoreRow: document.getElementById('filterStoreRow'),
         filterStoreSelect: document.getElementById('filterStoreSelect'),
         btnResetFilters: document.getElementById('btnResetFilters'),
         compareModeBtns: document.querySelectorAll('.compare-mode-btn'),
+        storeSummaryCard: document.getElementById('storeSummaryCard'),
         compareList: document.getElementById('compareList'),
         addStoreForm: document.getElementById('addStoreForm'),
         newStoreInput: document.getElementById('newStoreInput'),
@@ -481,18 +530,60 @@
         btnClearAllData: document.getElementById('btnClearAllData'),
       };
 
-      // Verifica checksum EAN-8, EAN-13, UPC-A (GTIN)
+      function todayIsoDate() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function setDefaultPurchaseDate() {
+        el.purchaseDateInput.value = todayIsoDate();
+      }
+
+      function parseDateMs(raw) {
+        if (!raw) return 0;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+          const [y, m, d] = raw.split('-').map(Number);
+          return new Date(y, m - 1, d, 12, 0, 0).getTime();
+        }
+        const t = new Date(raw).getTime();
+        return Number.isFinite(t) ? t : 0;
+      }
+
+      function daysSince(rawDate) {
+        const ms = parseDateMs(rawDate);
+        if (!ms) return null;
+        return Math.max(0, Math.floor((Date.now() - ms) / 86400000));
+      }
+
+      function formatPurchaseDate(rawDate) {
+        const ms = parseDateMs(rawDate);
+        if (!ms) return '';
+        const formatted = new Date(ms).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' });
+        const age = daysSince(rawDate);
+        if (age === 0) return `${formatted} (oggi)`;
+        if (age === 1) return `${formatted} (ieri)`;
+        if (typeof age === 'number') return `${formatted} (${age} gg fa)`;
+        return formatted;
+      }
+
+      function isStaleEntry(rawDate) {
+        const age = daysSince(rawDate);
+        return typeof age === 'number' && age > STALE_DAYS_THRESHOLD;
+      }
+
       function isValidGtinChecksum(code) {
         const digits = String(code || '').replace(/\D/g, '');
-        if (![8, 12, 13, 14].includes(digits.length)) return null; // non applicabile
+        if (![8, 12, 13, 14].includes(digits.length)) return null;
         const arr = digits.split('').map(Number);
         const checkDigit = arr.pop();
         let sum = 0;
         for (let i = arr.length - 1, pos = 1; i >= 0; i--, pos++) {
           sum += arr[i] * (pos % 2 === 1 ? 3 : 1);
         }
-        const calc = (10 - (sum % 10)) % 10;
-        return calc === checkDigit;
+        return ((10 - (sum % 10)) % 10) === checkDigit;
       }
 
       function updateBarcodeChecksumHint() {
@@ -507,7 +598,7 @@
           el.barcodeChecksumHint.textContent = 'Checksum EAN/UPC valida';
           el.barcodeChecksumHint.className = 'text-[11px] font-medium text-emerald-700 mt-1';
         } else if (chk === false) {
-          el.barcodeChecksumHint.textContent = 'Attenzione: checksum EAN/UPC non torna (verifica le cifre sulla lattina)';
+          el.barcodeChecksumHint.textContent = 'Attenzione: checksum EAN/UPC non torna (verifica le cifre)';
           el.barcodeChecksumHint.className = 'text-[11px] font-medium text-amber-700 mt-1';
         } else {
           el.barcodeChecksumHint.textContent = '';
@@ -533,6 +624,14 @@
 
       function getAllStores() {
         return Array.from(new Set([...DEFAULT_STORES, ...state.customStores].map((s) => s.trim()).filter(Boolean)));
+      }
+
+      function getStoresWithEntries() {
+        const counts = new Map();
+        state.entries.forEach((e) => counts.set(e.store, (counts.get(e.store) || 0) + 1));
+        return Array.from(counts.entries())
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it'))
+          .map(([store, count]) => ({ store, count }));
       }
 
       function formatEur(val) {
@@ -582,11 +681,6 @@
         }
       }
 
-      function formatDate(iso) {
-        try { return new Date(iso).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' }); }
-        catch { return ''; }
-      }
-
       function escapeHtml(str) {
         return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
@@ -605,12 +699,15 @@
         const rows = [];
         DEMO_PRODUCTS.forEach((prod, pIdx) => {
           prod.samples.forEach((s, sIdx) => {
+            const d = new Date(now - s.daysAgo * 86400000);
+            const isoDate = d.toISOString().slice(0, 10);
             rows.push({
               id: `demo-${pIdx}-${sIdx}-${Math.random().toString(36).slice(2, 7)}`,
               barcode: prod.barcode, name: prod.name, format: prod.format,
               unitType: prod.unitType, unitValue: prod.unitValue,
               store: s.store, price: Number(s.price), note: s.note,
-              createdAt: new Date(now - s.daysAgo * 86400000).toISOString(),
+              purchaseDate: isoDate,
+              createdAt: d.toISOString(),
             });
           });
         });
@@ -626,11 +723,16 @@
         const unitType = normalizeUnitType(raw.unitType);
         const rawUnitVal = Number(raw.unitValue);
         const unitValue = unitType !== 'none' && Number.isFinite(rawUnitVal) && rawUnitVal > 0 ? rawUnitVal : null;
+        const createdAt = raw.createdAt || new Date().toISOString();
+        const purchaseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.purchaseDate || ''))
+          ? String(raw.purchaseDate)
+          : String(createdAt).slice(0, 10);
         return {
           id: String(raw.id || `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
           barcode, name: String(raw.name || '').trim(), format: String(raw.format || '').trim(),
           unitType, unitValue, store, price, note: String(raw.note || '').trim(),
-          createdAt: raw.createdAt || new Date().toISOString(),
+          purchaseDate,
+          createdAt,
         };
       }
 
@@ -652,6 +754,24 @@
         }
       }
 
+      function syncAnchorStoreSelect() {
+        const storesWithData = getStoresWithEntries();
+        if (storesWithData.length === 0) {
+          el.anchorStoreSelect.innerHTML = '<option value="">Nessun negozio con prezzi</option>';
+          state.anchorStore = '';
+          el.anchorStoreBadge.textContent = '';
+          return;
+        }
+        if (!storesWithData.some((s) => s.store === state.anchorStore)) {
+          state.anchorStore = storesWithData[0].store;
+        }
+        el.anchorStoreSelect.innerHTML = storesWithData
+          .map((s) => `<option value="${escapeHtml(s.store)}">${escapeHtml(s.store)} (${s.count})</option>`)
+          .join('');
+        el.anchorStoreSelect.value = state.anchorStore;
+        el.anchorStoreBadge.textContent = `${storesWithData.length} negozi attivi`;
+      }
+
       function switchTab(tabName) {
         state.activeTab = tabName;
         Object.entries(el.tabs).forEach(([key, section]) => section.classList.toggle('hidden', key !== tabName));
@@ -664,8 +784,12 @@
           btn.classList.toggle('font-medium', !active);
         });
         if (tabName !== 'scanner') stopCamera();
-        if (tabName === 'compare') renderCompare();
-        else if (tabName === 'stores') renderStoresTab();
+        if (tabName === 'compare') {
+          syncAnchorStoreSelect();
+          renderCompare();
+        } else if (tabName === 'stores') {
+          renderStoresTab();
+        }
       }
 
       function renderStoreSelects() {
@@ -742,12 +866,7 @@
           state.voteMap.clear();
           state.torchOn = false;
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-              focusMode: { ideal: 'continuous' },
-            },
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, focusMode: { ideal: 'continuous' } },
             audio: false,
           });
           state.stream = stream;
@@ -765,9 +884,7 @@
 
           if ('BarcodeDetector' in window) {
             try {
-              state.detector = new window.BarcodeDetector({
-                formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
-              });
+              state.detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
               scanLoop();
             } catch {
               el.cameraStatus.textContent = 'BarcodeDetector non disponibile: inserisci il codice a mano';
@@ -784,14 +901,8 @@
       function stopCamera() {
         state.cameraActive = false;
         state.torchOn = false;
-        if (state.scanRafId) {
-          cancelAnimationFrame(state.scanRafId);
-          state.scanRafId = null;
-        }
-        if (state.stream) {
-          state.stream.getTracks().forEach((t) => t.stop());
-          state.stream = null;
-        }
+        if (state.scanRafId) { cancelAnimationFrame(state.scanRafId); state.scanRafId = null; }
+        if (state.stream) { state.stream.getTracks().forEach((t) => t.stop()); state.stream = null; }
         el.cameraVideo.pause();
         el.cameraVideo.srcObject = null;
         el.cameraVideo.classList.add('hidden');
@@ -802,26 +913,17 @@
         updateTorchAvailability();
       }
 
-      // Consenso multi-lettura + checksum per ridurre misread su lattine
       function acceptCandidateBarcode(rawCode) {
         const cleaned = String(rawCode || '').trim();
         if (!cleaned) return null;
         const now = Date.now();
-        if (now - state.lastVoteReset > 3500) {
-          state.voteMap.clear();
-          state.lastVoteReset = now;
-        }
+        if (now - state.lastVoteReset > 3500) { state.voteMap.clear(); state.lastVoteReset = now; }
         const chk = isValidGtinChecksum(cleaned);
-        // Se il checksum è calcolabile e fallisce, richiedi 3 letture identiche; se valido, bastano 2
         const requiredVotes = chk === false ? 3 : 2;
-        const prev = state.voteMap.get(cleaned) || 0;
-        const next = prev + 1;
+        const next = (state.voteMap.get(cleaned) || 0) + 1;
         state.voteMap.set(cleaned, next);
         el.scanVoteHint.textContent = `Letto ${cleaned} (${next}/${requiredVotes})`;
-        if (next >= requiredVotes) {
-          return { code: cleaned, validChecksum: chk };
-        }
-        return null;
+        return next >= requiredVotes ? { code: cleaned, validChecksum: chk } : null;
       }
 
       async function scanLoop() {
@@ -838,17 +940,11 @@
               updateBarcodeChecksumHint();
               stopCamera();
               el.priceInput.focus();
-              if (accepted.validChecksum === false) {
-                showToast(`Codice ${accepted.code} (checksum dubbia: verifica)`, 'info');
-              } else {
-                showToast(`Codice confermato: ${accepted.code}`, 'success');
-              }
+              showToast(accepted.validChecksum === false ? `Codice ${accepted.code} (checksum dubbia: verifica)` : `Codice confermato: ${accepted.code}`, accepted.validChecksum === false ? 'info' : 'success');
               return;
             }
           }
-        } catch {
-          // Continua il loop
-        }
+        } catch {}
         state.scanRafId = requestAnimationFrame(scanLoop);
       }
 
@@ -865,7 +961,34 @@
         return '';
       }
 
-      function renderCompareModeButtons() {
+      function latestEntryByStore(items) {
+        const map = new Map();
+        items.forEach((item) => {
+          const prev = map.get(item.store);
+          const itemKey = parseDateMs(item.purchaseDate) || new Date(item.createdAt).getTime();
+          const prevKey = prev ? (parseDateMs(prev.purchaseDate) || new Date(prev.createdAt).getTime()) : -1;
+          if (!prev || itemKey >= prevKey) {
+            map.set(item.store, item);
+          }
+        });
+        return map;
+      }
+
+      function staleBadgeHtml(purchaseDate) {
+        if (!isStaleEntry(purchaseDate)) return '';
+        return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Da verificare (&gt;${STALE_DAYS_THRESHOLD} gg)</span>`;
+      }
+
+      function renderModeButtons() {
+        el.viewModeBtns.forEach((btn) => {
+          const active = btn.dataset.view === state.viewMode;
+          btn.className = active
+            ? 'view-mode-btn py-2 px-3 rounded-xl text-xs font-semibold bg-white text-indigo-700 shadow-sm transition'
+            : 'view-mode-btn py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        });
+        el.anchorStoreBox.classList.toggle('hidden', state.viewMode !== 'by_store');
+        el.filterStoreRow.classList.toggle('hidden', state.viewMode === 'by_store');
+
         el.compareModeBtns.forEach((btn) => {
           const active = btn.dataset.mode === state.compareMode;
           btn.className = active
@@ -874,12 +997,187 @@
         });
       }
 
-      function renderCompare() {
-        renderCompareModeButtons();
-        const q = state.searchQuery.trim().toLowerCase();
-        const storeFilter = state.filterStore;
-        const mode = state.compareMode;
+      function renderByStoreComparison(q, mode) {
+        const anchor = state.anchorStore;
+        if (!anchor) {
+          el.storeSummaryCard.classList.add('hidden');
+          el.compareList.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200/90 p-8 text-center"><p class="text-sm font-semibold text-slate-700">Nessun detersivo registrato in un negozio</p><p class="text-xs text-slate-500 mt-1">Vai su Scanner e registra almeno un prezzo per iniziare il confronto.</p></div>`;
+          return;
+        }
 
+        const groupsMap = new Map();
+        state.entries.forEach((entry) => {
+          if (!groupsMap.has(entry.barcode)) groupsMap.set(entry.barcode, []);
+          groupsMap.get(entry.barcode).push(entry);
+        });
+
+        const suffix = formatMetricSuffix(mode);
+        const rows = [];
+        let anchorTotal = 0;
+        let bestTotal = 0;
+        let comparableCount = 0;
+        let cheaperElsewhereCount = 0;
+        let staleCount = 0;
+
+        groupsMap.forEach((items, barcode) => {
+          const byStore = latestEntryByStore(items);
+          const anchorEntry = byStore.get(anchor);
+          if (!anchorEntry) return;
+
+          const title = anchorEntry.name || items.find((i) => i.name)?.name || `Prodotto ${barcode}`;
+          const format = anchorEntry.format || items.find((i) => i.format)?.format || '';
+          const haystack = `${barcode} ${title} ${format} ${anchorEntry.note}`.toLowerCase();
+          if (q && !haystack.includes(q)) return;
+
+          const otherEntries = Array.from(byStore.values()).filter((e) => e.store !== anchor);
+          const anchorMetric = getMetricValueForEntry(anchorEntry, mode);
+          const anchorMetrics = computeUnitMetrics(anchorEntry.price, anchorEntry.unitType, anchorEntry.unitValue);
+
+          if (isStaleEntry(anchorEntry.purchaseDate)) staleCount += 1;
+
+          const otherCompared = otherEntries.map((entry) => {
+            const metric = getMetricValueForEntry(entry, mode);
+            const diff = (typeof anchorMetric === 'number' && typeof metric === 'number') ? metric - anchorMetric : null;
+            if (isStaleEntry(entry.purchaseDate)) staleCount += 1;
+            return { entry, metric, diff };
+          }).sort((a, b) => {
+            if (typeof a.metric === 'number' && typeof b.metric === 'number') return a.metric - b.metric;
+            return a.entry.price - b.entry.price;
+          });
+
+          const allCandidates = [
+            { store: anchor, metric: anchorMetric, price: anchorEntry.price },
+            ...otherCompared.map((o) => ({ store: o.entry.store, metric: o.metric, price: o.entry.price })),
+          ];
+          const validCandidates = allCandidates.filter((c) => typeof c.metric === 'number' && Number.isFinite(c.metric));
+          const minCandidate = validCandidates.length > 0
+            ? validCandidates.reduce((min, cur) => (cur.metric < min.metric ? cur : min), validCandidates[0])
+            : null;
+
+          const isAnchorBest = minCandidate && minCandidate.store === anchor;
+          if (minCandidate && !isAnchorBest) cheaperElsewhereCount += 1;
+
+          if (mode === 'total') {
+            anchorTotal += anchorEntry.price;
+            const minPrice = Math.min(...allCandidates.map((c) => c.price));
+            bestTotal += minPrice;
+            comparableCount += 1;
+          }
+
+          rows.push({
+            barcode, title, format, anchorEntry, anchorMetric, anchorMetrics,
+            otherCompared, minCandidate, isAnchorBest,
+          });
+        });
+
+        const potentialSaving = Math.max(0, anchorTotal - bestTotal);
+        if (mode === 'total' && rows.length > 0) {
+          el.storeSummaryCard.classList.remove('hidden');
+          el.storeSummaryCard.innerHTML = `
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-2xl bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[10px] font-semibold uppercase text-slate-500">Totale ${escapeHtml(anchor)}</div>
+                <div class="text-sm font-extrabold text-slate-900 mt-0.5">${formatEur(anchorTotal)}</div>
+              </div>
+              <div class="rounded-2xl bg-emerald-50 p-2.5 border border-emerald-200/80">
+                <div class="text-[10px] font-semibold uppercase text-emerald-700">Minimo altrove</div>
+                <div class="text-sm font-extrabold text-emerald-700 mt-0.5">${formatEur(bestTotal)}</div>
+              </div>
+              <div class="rounded-2xl bg-indigo-50 p-2.5 border border-indigo-200/80">
+                <div class="text-[10px] font-semibold uppercase text-indigo-700">Risparmio stimato</div>
+                <div class="text-sm font-extrabold text-indigo-700 mt-0.5">${formatEur(potentialSaving)}</div>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-2.5 text-center">
+              ${comparableCount} detersivi confrontati · <strong class="text-slate-700">${cheaperElsewhereCount}</strong> più economici altrove${staleCount > 0 ? ` · <strong class="text-amber-700">${staleCount}</strong> rilevazioni &gt;${STALE_DAYS_THRESHOLD} gg` : ''}.
+            </p>
+          `;
+        } else {
+          el.storeSummaryCard.classList.add('hidden');
+        }
+
+        if (rows.length === 0) {
+          el.compareList.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200/90 p-8 text-center"><p class="text-sm font-semibold text-slate-700">Nessun detersivo trovato per ${escapeHtml(anchor)}</p><p class="text-xs text-slate-500 mt-1">Registra un prodotto da ${escapeHtml(anchor)} oppure cambia negozio di riferimento.</p></div>`;
+          return;
+        }
+
+        el.compareList.innerHTML = rows.map((r) => {
+          const anchorPrimary = mode === 'total'
+            ? formatEur(r.anchorEntry.price)
+            : (typeof r.anchorMetric === 'number' ? `${formatEur(r.anchorMetric)} ${suffix}` : formatEur(r.anchorEntry.price));
+
+          const othersHtml = r.otherCompared.length === 0
+            ? `<div class="text-xs text-slate-400 italic py-1.5">Nessun altro negozio registrato per questo codice a barre.</div>`
+            : r.otherCompared.map(({ entry, metric, diff }) => {
+                const otherPrimary = mode === 'total'
+                  ? formatEur(entry.price)
+                  : (typeof metric === 'number' ? `${formatEur(metric)} ${suffix}` : formatEur(entry.price));
+                let diffBadge = '';
+                if (typeof diff === 'number' && Math.abs(diff) >= 0.005) {
+                  if (diff < 0) {
+                    diffBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Risparmi ${formatEur(Math.abs(diff))}${suffix ? ` ${suffix}` : ''}</span>`;
+                  } else {
+                    diffBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700">+${formatEur(diff)}${suffix ? ` ${suffix}` : ''} vs ${escapeHtml(anchor)}</span>`;
+                  }
+                } else if (typeof diff === 'number') {
+                  diffBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 text-slate-700">Stesso prezzo</span>`;
+                }
+                return `
+                  <div class="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs font-bold text-slate-800">${escapeHtml(entry.store)}</span>
+                        ${diffBadge}
+                        ${staleBadgeHtml(entry.purchaseDate)}
+                      </div>
+                      <div class="text-[10px] text-slate-500">Acquisto: ${escapeHtml(formatPurchaseDate(entry.purchaseDate))}${entry.note ? ` · ${escapeHtml(entry.note)}` : ''}</div>
+                    </div>
+                    <span class="text-sm font-extrabold text-slate-900 shrink-0">${escapeHtml(otherPrimary)}</span>
+                  </div>
+                `;
+              }).join('');
+
+          return `
+            <article class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">${escapeHtml(r.title)}</h3>
+                  <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                    <span class="font-mono bg-slate-100 px-2 py-0.5 rounded-lg text-slate-700">${escapeHtml(r.barcode)}</span>
+                    ${r.format ? `<span>${escapeHtml(r.format)}</span>` : ''}
+                  </div>
+                </div>
+                ${r.isAnchorBest
+                  ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white shrink-0">Già migliore qui</span>'
+                  : `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0">Più caro qui</span>`}
+              </div>
+
+              <div class="flex items-center justify-between gap-2 py-2.5 px-3 rounded-2xl bg-indigo-50/80 border border-indigo-200/80">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Negozio di riferimento</span>
+                    ${staleBadgeHtml(r.anchorEntry.purchaseDate)}
+                  </div>
+                  <div class="text-sm font-extrabold text-slate-900">${escapeHtml(anchor)}</div>
+                  <div class="text-[10px] text-slate-600">Acquisto: ${escapeHtml(formatPurchaseDate(r.anchorEntry.purchaseDate))}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-base font-extrabold text-indigo-700">${escapeHtml(anchorPrimary)}</div>
+                  ${r.anchorMetrics.unitLabel ? `<div class="text-[10px] text-slate-600">${escapeHtml(r.anchorMetrics.unitLabel)}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Altri negozi frequentati</div>
+                ${othersHtml}
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderByProductComparison(q, storeFilter, mode) {
+        el.storeSummaryCard.classList.add('hidden');
         const filtered = state.entries.filter((entry) => {
           if (storeFilter && entry.store !== storeFilter) return false;
           if (!q) return true;
@@ -897,7 +1195,8 @@
           groupsMap.get(entry.barcode).push(entry);
         });
 
-        const html = Array.from(groupsMap.entries()).map(([barcode, items]) => {
+        const suffix = formatMetricSuffix(mode);
+        el.compareList.innerHTML = Array.from(groupsMap.entries()).map(([barcode, items]) => {
           const enriched = items.map((item) => ({
             item,
             metrics: computeUnitMetrics(item.price, item.unitType, item.unitValue),
@@ -910,13 +1209,12 @@
             if (aOk && bOk && a.metricVal !== b.metricVal) return a.metricVal - b.metricVal;
             if (aOk && !bOk) return -1;
             if (!aOk && bOk) return 1;
-            return a.item.price - b.item.price || new Date(b.item.createdAt) - new Date(a.item.createdAt);
+            return a.item.price - b.item.price || parseDateMs(b.item.purchaseDate) - parseDateMs(a.item.purchaseDate);
           });
 
           const bestVal = comparable.length > 0 ? Math.min(...comparable.map((e) => e.metricVal)) : sorted[0].item.price;
           const title = sorted.find((e) => e.item.name)?.item.name || `Prodotto ${barcode}`;
           const format = sorted.find((e) => e.item.format)?.item.format || '';
-          const suffix = formatMetricSuffix(mode);
 
           const rowsHtml = sorted.map(({ item, metrics, metricVal }) => {
             const hasComparable = typeof metricVal === 'number' && Number.isFinite(metricVal);
@@ -938,12 +1236,13 @@
             return `
               <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-2xl ${isBest ? 'bg-emerald-50/90 border border-emerald-200/80' : 'bg-slate-50 border border-slate-100'}">
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-bold text-slate-900">${escapeHtml(item.store)}</span>
                     ${deltaBadge}
+                    ${staleBadgeHtml(item.purchaseDate)}
                   </div>
                   <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
-                    <span>${formatDate(item.createdAt)}</span>
+                    <span>Acquisto: ${escapeHtml(formatPurchaseDate(item.purchaseDate))}</span>
                     ${secondaryPriceText ? `<span class="font-medium text-slate-600">· ${escapeHtml(secondaryPriceText)}</span>` : ''}
                     ${item.note ? `<span>· ${escapeHtml(item.note)}</span>` : ''}
                   </div>
@@ -979,16 +1278,26 @@
           `;
         }).join('');
 
-        el.compareList.innerHTML = html;
         el.compareList.querySelectorAll('.delete-entry-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.entries = state.entries.filter((e) => e.id !== btn.dataset.deleteId);
             saveState();
             updateHeaderStats();
+            syncAnchorStoreSelect();
             renderCompare();
             showToast('Rilevazione eliminata', 'info');
           });
         });
+      }
+
+      function renderCompare() {
+        renderModeButtons();
+        const q = state.searchQuery.trim().toLowerCase();
+        if (state.viewMode === 'by_store') {
+          renderByStoreComparison(q, state.compareMode);
+        } else {
+          renderByProductComparison(q, state.filterStore, state.compareMode);
+        }
       }
 
       function renderStoresTab() {
@@ -1001,9 +1310,7 @@
           btn.addEventListener('click', () => {
             const name = btn.dataset.removeStore;
             state.customStores = state.customStores.filter((s) => s !== name);
-            saveState();
-            renderStoreSelects();
-            renderStoresTab();
+            saveState(); renderStoreSelects(); renderStoresTab();
             showToast(`Rimosso ${name}`, 'info');
           });
         });
@@ -1017,9 +1324,7 @@
           return name;
         }
         state.customStores.push(name);
-        saveState();
-        renderStoreSelects();
-        renderStoresTab();
+        saveState(); renderStoreSelects(); renderStoresTab();
         showToast(`Aggiunto ${name}`, 'success');
         return name;
       }
@@ -1030,7 +1335,13 @@
         el.btnTorch.addEventListener('click', toggleTorch);
         el.barcodeInput.addEventListener('input', updateBarcodeChecksumHint);
         el.btnQuickAddStore.addEventListener('click', () => { switchTab('stores'); setTimeout(() => el.newStoreInput.focus(), 100); });
-        el.btnClearForm.addEventListener('click', () => { el.priceForm.reset(); updateUnitInputState(); updateBarcodeChecksumHint(); el.barcodeInput.focus(); });
+        el.btnClearForm.addEventListener('click', () => {
+          el.priceForm.reset();
+          setDefaultPurchaseDate();
+          updateUnitInputState();
+          updateBarcodeChecksumHint();
+          el.barcodeInput.focus();
+        });
         el.unitTypeSelect.addEventListener('change', updateUnitInputState);
         el.unitValueInput.addEventListener('input', updateUnitPreviewBadge);
         el.priceInput.addEventListener('input', updateUnitPreviewBadge);
@@ -1040,6 +1351,9 @@
           const barcode = el.barcodeInput.value.trim();
           const price = parseFloat(el.priceInput.value);
           const store = el.storeSelect.value;
+          const purchaseDate = /^\d{4}-\d{2}-\d{2}$/.test(el.purchaseDateInput.value)
+            ? el.purchaseDateInput.value
+            : todayIsoDate();
           const name = el.productNameInput.value.trim();
           const format = el.formatInput.value.trim();
           const unitType = normalizeUnitType(el.unitTypeSelect.value);
@@ -1060,17 +1374,22 @@
           state.entries.unshift({
             id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             barcode, name, format, unitType, unitValue, store, price, note,
+            purchaseDate,
             createdAt: new Date().toISOString(),
           });
+          state.anchorStore = store;
           saveState();
           updateHeaderStats();
           el.priceInput.value = '';
           el.unitValueInput.value = '';
           el.noteInput.value = '';
+          setDefaultPurchaseDate();
           updateUnitPreviewBadge();
-          showToast(`Salvato ${formatEur(price)} da ${store}`, 'success');
+          showToast(`Salvato ${formatEur(price)} da ${store} (${formatPurchaseDate(purchaseDate)})`, 'success');
         });
 
+        el.viewModeBtns.forEach((btn) => btn.addEventListener('click', () => { state.viewMode = btn.dataset.view || 'by_store'; renderCompare(); }));
+        el.anchorStoreSelect.addEventListener('change', (e) => { state.anchorStore = e.target.value; renderCompare(); });
         el.searchInput.addEventListener('input', (e) => { state.searchQuery = e.target.value; renderCompare(); });
         el.filterStoreSelect.addEventListener('change', (e) => { state.filterStore = e.target.value; renderCompare(); });
         el.btnResetFilters.addEventListener('click', () => {
@@ -1106,7 +1425,7 @@
             if (!Array.isArray(parsed.entries)) throw new Error('Formato non valido');
             state.entries = parsed.entries.map(sanitizeImportedEntry).filter(Boolean);
             state.customStores = Array.isArray(parsed.customStores) ? parsed.customStores : [];
-            saveState(); updateHeaderStats(); renderStoreSelects(); renderStoresTab(); renderCompare();
+            saveState(); updateHeaderStats(); renderStoreSelects(); syncAnchorStoreSelect(); renderStoresTab(); renderCompare();
             showToast(`Importate ${state.entries.length} rilevazioni`, 'success');
           } catch {
             showToast('File JSON non valido', 'error');
@@ -1116,12 +1435,12 @@
         });
 
         el.btnRestoreDemo.addEventListener('click', () => {
-          state.entries = buildDemoEntries(); saveState(); updateHeaderStats(); renderCompare();
+          state.entries = buildDemoEntries(); saveState(); updateHeaderStats(); syncAnchorStoreSelect(); renderCompare();
           showToast('Dati demo ripristinati', 'info');
         });
 
         el.btnClearAllData.addEventListener('click', () => {
-          state.entries = []; state.customStores = []; saveState(); updateHeaderStats(); renderStoreSelects(); renderStoresTab(); renderCompare();
+          state.entries = []; state.customStores = []; saveState(); updateHeaderStats(); renderStoreSelects(); syncAnchorStoreSelect(); renderStoresTab(); renderCompare();
           showToast('Tutti i dati locali sono stati eliminati', 'info');
         });
 
@@ -1129,7 +1448,9 @@
       }
 
       loadState();
+      setDefaultPurchaseDate();
       renderStoreSelects();
+      syncAnchorStoreSelect();
       renderDemoCodes();
       updateUnitInputState();
       updateBarcodeChecksumHint();
