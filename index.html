@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DetersiviScan — Confronta Prezzi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Animazione linea di scansione per la fotocamera */
+    @keyframes scanLine {
+      0% { transform: translateY(0); opacity: 0.9; }
+      50% { transform: translateY(152px); opacity: 1; }
+      100% { transform: translateY(0); opacity: 0.9; }
+    }
+    .scan-beam {
+      animation: scanLine 2.4s ease-in-out infinite;
+    }
+    /* Nasconde scrollbar orizzontali nelle pillole */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Contenitore principale mobile-first -->
+  <div id="app" class="min-h-screen flex flex-col max-w-2xl mx-auto bg-slate-50 relative pb-24">
+    <!-- Header superiore -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M11 8v8M14 8v8M17 8v8" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight text-slate-900">DetersiviScan</h1>
+          <p class="text-[11px] text-slate-500 font-medium">Confronto prezzi casa &amp; bucato</p>
+        </div>
+      </div>
+      <div id="headerStats" class="text-right">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+          0 rilevazioni
+        </span>
+      </div>
+    </header>
+
+    <!-- Toast / Messaggio di feedback (mai alert()) -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2 w-[92%] max-w-md">
+      <div id="toastInner" class="rounded-2xl px-4 py-3 text-sm font-medium shadow-lg border flex items-center gap-2.5 bg-slate-900 text-white border-slate-800">
+        <span id="toastIcon">✓</span>
+        <span id="toastText"></span>
+      </div>
+    </div>
+
+    <!-- Area Contenuto Dinamico -->
+    <main class="flex-1 px-4 pt-4 space-y-4">
+      <!-- TAB 1: SCANNER -->
+      <section id="tab-scanner" class="space-y-4" aria-label="Scanner e inserimento prezzo">
+        <!-- Card Fotocamera / BarcodeDetector -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="p-4 flex items-center justify-between border-b border-slate-100">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Scansione Barcode</h2>
+              <p id="cameraStatus" class="text-xs text-slate-500">EAN-13, UPC-A, Code 128</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnToggleCamera" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white transition shadow-sm">
+                Avvia fotocamera
+              </button>
+            </div>
+          </div>
+
+          <!-- Anteprima Video -->
+          <div id="cameraContainer" class="relative bg-slate-950 aspect-[16/10] flex items-center justify-center overflow-hidden">
+            <video id="cameraVideo" class="w-full h-full object-cover hidden" playsinline muted></video>
+            <div id="cameraPlaceholder" class="text-center px-6 py-8">
+              <div class="w-12 h-12 rounded-2xl bg-slate-800 text-slate-300 flex items-center justify-center mx-auto mb-2.5">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <p class="text-xs font-medium text-slate-300">Fotocamera in standby</p>
+              <p class="text-[11px] text-slate-400 mt-1">Usa un codice di esempio qui sotto o inseriscilo manualmente.</p>
+            </div>
+
+            <!-- Mirino di scansione attivo -->
+            <div id="scanOverlay" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center">
+              <div class="w-64 h-40 border-2 border-white/80 rounded-2xl relative overflow-hidden shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]">
+                <div class="scan-beam w-full h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Codici di test precaricati -->
+          <div class="p-3.5 bg-slate-50/80 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Prova rapida con codici demo</span>
+              <span class="text-[11px] text-slate-400">Tocca per compilare</span>
+            </div>
+            <div id="demoCodes" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Form Rilevazione Prezzo -->
+        <form id="priceForm" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Registra prezzo</h2>
+            <button id="btnClearForm" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800">Pulisci</button>
+          </div>
+
+          <!-- Barcode + Importo -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="barcodeInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Codice a barre *</label>
+              <div class="relative">
+                <input
+                  id="barcodeInput"
+                  type="text"
+                  inputmode="numeric"
+                  required
+                  placeholder="es. 8001841234567"
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="priceInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Importo (€) *</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">€</span>
+                <input
+                  id="priceInput"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="4.99"
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white pl-8 pr-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Rivenditore -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="storeSelect" class="block text-xs font-semibold text-slate-700">Rivenditore *</label>
+              <button id="btnQuickAddStore" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ Nuovo negozio</button>
+            </div>
+            <select
+              id="storeSelect"
+              required
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            ></select>
+          </div>
+
+          <!-- Nome / Formato -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="productNameInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Nome detersivo (opzionale)</label>
+              <input
+                id="productNameInput"
+                type="text"
+                placeholder="es. Dash Pods Classico"
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label for="formatInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Formato / Descrizione</label>
+              <input
+                id="formatInput"
+                type="text"
+                placeholder="es. Flacone, Eco-ricarica"
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <!-- Quantità e Unità per prezzo unitario -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-700">Quantità &amp; unità (opzionale)</span>
+              <span id="unitPreviewBadge" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">
+                Prezzo unitario: —
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="unitTypeSelect" class="block text-[11px] font-medium text-slate-600 mb-1">Unità di misura</label>
+                <select
+                  id="unitTypeSelect"
+                  class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="none">Nessuna</option>
+                  <option value="l">Litri (L)</option>
+                  <option value="ml">Millilitri (ml)</option>
+                  <option value="washes">Lavaggi</option>
+                  <option value="kg">Kg</option>
+                  <option value="g">Grammi (g)</option>
+                </select>
+              </div>
+              <div>
+                <label for="unitValueInput" class="block text-[11px] font-medium text-slate-600 mb-1">Valore numerico</label>
+                <input
+                  id="unitValueInput"
+                  type="number"
+                  step="any"
+                  min="0.0001"
+                  disabled
+                  placeholder="es. 1.5, 750, 24"
+                  class="w-full rounded-xl border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Nota / Offerta -->
+          <div>
+            <label for="noteInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Nota o promozione (opzionale)</label>
+            <input
+              id="noteInput"
+              type="text"
+              placeholder="es. Volantino -30%, 2x1, carta fedeltà"
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition"
+          >
+            Salva rilevazione prezzo
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 2: CONFRONTA -->
+      <section id="tab-compare" class="hidden space-y-4" aria-label="Confronto prezzi tra rivenditori">
+        <!-- Barra ricerca e filtro negozio -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Cerca per nome, barcode, formato o nota..."
+              class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white pl-10 pr-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div class="flex items-center gap-2">
+            <select
+              id="filterStoreSelect"
+              class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+            >
+              <option value="">Tutti i rivenditori</option>
+            </select>
+            <button id="btnResetFilters" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              Reset
+            </button>
+          </div>
+
+          <!-- Selettore modalità di confronto (totale vs unitario) -->
+          <div class="pt-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Confronta per</div>
+            <div id="compareModeGroup" class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl" role="tablist" aria-label="Modalità di confronto">
+              <button data-mode="total" type="button" class="compare-mode-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">
+                Prezzo totale
+              </button>
+              <button data-mode="per_l" type="button" class="compare-mode-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                Al litro (€/L)
+              </button>
+              <button data-mode="per_wash" type="button" class="compare-mode-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                A lavaggio (€/lav.)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista confronti raggruppati per barcode -->
+        <div id="compareList" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 3: NEGOZI & BACKUP -->
+      <section id="tab-stores" class="hidden space-y-4" aria-label="Gestione negozi e backup dati">
+        <!-- Aggiungi rivenditore personalizzato -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Aggiungi rivenditore personalizzato</h2>
+          <form id="addStoreForm" class="flex gap-2">
+            <input
+              id="newStoreInput"
+              type="text"
+              required
+              placeholder="es. Lidl, Eurospin, MD..."
+              class="flex-1 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+            <button type="submit" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shrink-0">
+              Aggiungi
+            </button>
+          </form>
+          <div id="storesChips" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <!-- Backup JSON -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Backup &amp; Ripristino (JSON)</h2>
+          <p class="text-xs text-slate-500">I dati sono salvati in locale nel browser (<code class="font-mono text-slate-700">localStorage</code>). Esporta un file JSON per metterli al sicuro o condividerli.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="btnExportJson" type="button" class="py-2.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              Esporta JSON
+            </button>
+            <label class="py-2.5 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold text-center cursor-pointer transition border border-indigo-200/70">
+              Importa JSON
+              <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <button id="btnRestoreDemo" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+              Ripristina dati demo
+            </button>
+            <button id="btnClearAllData" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700">
+              Elimina tutto
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90">
+      <div class="max-w-2xl mx-auto grid grid-cols-3 px-2 py-1.5">
+        <button data-tab="scanner" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-indigo-600 bg-indigo-50/80 font-semibold text-xs transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M8 12h8" />
+          </svg>
+          Scanner
+        </button>
+        <button data-tab="compare" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500 hover:text-slate-800 font-medium text-xs transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          Confronta
+        </button>
+        <button data-tab="stores" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500 hover:text-slate-800 font-medium text-xs transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+          Negozi &amp; Backup
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    /**
+     * DetersiviScan — Logica applicativa completa
+     * Persistenza in localStorage, scansione BarcodeDetector con fallback manuale,
+     * confronto prezzi per barcode, gestione rivenditori e backup JSON.
+     */
+    (function () {
+      const STORAGE_KEYS = {
+        ENTRIES: 'detersiviscan_entries_v1',
+        CUSTOM_STORES: 'detersiviscan_custom_stores_v1',
+      };
+
+      const DEFAULT_STORES = [
+        'Risparmio Casa',
+        'Conad',
+        'PIM',
+        'PAM',
+        'Acqua e Sapone',
+        'Pewex',
+        'Carrefour',
+        "Maury's",
+        'Tigotà',
+        'Esselunga',
+      ];
+
+      const DEMO_PRODUCTS = [
+        {
+          barcode: '8001841234501',
+          name: 'Dash Pods Classico',
+          format: '24 lavaggi',
+          unitType: 'washes',
+          unitValue: 24,
+          samples: [
+            { store: 'Risparmio Casa', price: 6.49, note: 'Prezzo a scaffale', daysAgo: 2 },
+            { store: 'Esselunga', price: 7.89, note: 'Carta Fìdaty', daysAgo: 5 },
+            { store: 'Acqua e Sapone', price: 6.99, note: 'Volantino', daysAgo: 1 },
+          ],
+        },
+        {
+          barcode: '8001480112233',
+          name: 'Svelto Limone Piatti',
+          format: '1.25L',
+          unitType: 'l',
+          unitValue: 1.25,
+          samples: [
+            { store: 'Conad', price: 2.15, note: 'Offerta breve', daysAgo: 3 },
+            { store: 'Carrefour', price: 2.49, note: '', daysAgo: 7 },
+            { store: "Maury's", price: 1.99, note: 'Sotto costo', daysAgo: 1 },
+          ],
+        },
+        {
+          barcode: '8006540998877',
+          name: 'Chanteclair Sgrassatore Universale',
+          format: '600ml',
+          unitType: 'ml',
+          unitValue: 600,
+          samples: [
+            { store: 'Tigotà', price: 2.79, note: '', daysAgo: 4 },
+            { store: 'PAM', price: 3.10, note: '', daysAgo: 6 },
+          ],
+        },
+      ];
+
+      // Stato applicativo
+      let state = {
+        activeTab: 'scanner',
+        entries: [],
+        customStores: [],
+        searchQuery: '',
+        filterStore: '',
+        compareMode: 'total', // 'total' | 'per_l' | 'per_wash'
+        cameraActive: false,
+        stream: null,
+        scanRafId: null,
+        detector: null,
+      };
+
+      // Elementi DOM
+      const el = {
+        headerStats: document.getElementById('headerStats'),
+        toast: document.getElementById('toast'),
+        toastInner: document.getElementById('toastInner'),
+        toastText: document.getElementById('toastText'),
+        tabs: {
+          scanner: document.getElementById('tab-scanner'),
+          compare: document.getElementById('tab-compare'),
+          stores: document.getElementById('tab-stores'),
+        },
+        navBtns: document.querySelectorAll('.nav-btn'),
+        cameraStatus: document.getElementById('cameraStatus'),
+        btnToggleCamera: document.getElementById('btnToggleCamera'),
+        cameraVideo: document.getElementById('cameraVideo'),
+        cameraPlaceholder: document.getElementById('cameraPlaceholder'),
+        scanOverlay: document.getElementById('scanOverlay'),
+        demoCodes: document.getElementById('demoCodes'),
+        priceForm: document.getElementById('priceForm'),
+        btnClearForm: document.getElementById('btnClearForm'),
+        btnQuickAddStore: document.getElementById('btnQuickAddStore'),
+        barcodeInput: document.getElementById('barcodeInput'),
+        priceInput: document.getElementById('priceInput'),
+        storeSelect: document.getElementById('storeSelect'),
+        productNameInput: document.getElementById('productNameInput'),
+        formatInput: document.getElementById('formatInput'),
+        unitTypeSelect: document.getElementById('unitTypeSelect'),
+        unitValueInput: document.getElementById('unitValueInput'),
+        unitPreviewBadge: document.getElementById('unitPreviewBadge'),
+        noteInput: document.getElementById('noteInput'),
+        searchInput: document.getElementById('searchInput'),
+        filterStoreSelect: document.getElementById('filterStoreSelect'),
+        btnResetFilters: document.getElementById('btnResetFilters'),
+        compareModeBtns: document.querySelectorAll('.compare-mode-btn'),
+        compareList: document.getElementById('compareList'),
+        addStoreForm: document.getElementById('addStoreForm'),
+        newStoreInput: document.getElementById('newStoreInput'),
+        storesChips: document.getElementById('storesChips'),
+        btnExportJson: document.getElementById('btnExportJson'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        btnRestoreDemo: document.getElementById('btnRestoreDemo'),
+        btnClearAllData: document.getElementById('btnClearAllData'),
+      };
+
+      // Utilità
+      function showToast(message, type = 'info') {
+        const palette = {
+          success: 'bg-emerald-700 text-white border-emerald-600',
+          error: 'bg-rose-700 text-white border-rose-600',
+          info: 'bg-slate-900 text-white border-slate-800',
+        };
+        el.toastInner.className = `rounded-2xl px-4 py-3 text-sm font-medium shadow-lg border flex items-center gap-2.5 ${palette[type] || palette.info}`;
+        el.toastText.textContent = message;
+        el.toast.classList.remove('opacity-0', '-translate-y-2');
+        el.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          el.toast.classList.remove('opacity-100', 'translate-y-0');
+          el.toast.classList.add('opacity-0', '-translate-y-2');
+        }, 2800);
+      }
+
+      function getAllStores() {
+        const merged = [...DEFAULT_STORES, ...state.customStores];
+        return Array.from(new Set(merged.map((s) => s.trim()).filter(Boolean)));
+      }
+
+      function formatEur(val) {
+        return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(val);
+      }
+
+      // Calcolo prezzi unitari (compatibile anche con record JSON privi di campi unità)
+      function normalizeUnitType(raw) {
+        const val = String(raw || 'none').toLowerCase().trim();
+        if (['l', 'litri', 'liter', 'liters'].includes(val)) return 'l';
+        if (['ml', 'millilitri'].includes(val)) return 'ml';
+        if (['washes', 'lavaggi', 'dosi'].includes(val)) return 'washes';
+        if (['kg', 'chilo', 'chili'].includes(val)) return 'kg';
+        if (['g', 'grammi'].includes(val)) return 'g';
+        return 'none';
+      }
+
+      function computeUnitMetrics(price, unitType, unitValue) {
+        const p = Number(price);
+        const uType = normalizeUnitType(unitType);
+        const uVal = Number(unitValue);
+        const valid = Number.isFinite(p) && p > 0 && Number.isFinite(uVal) && uVal > 0;
+
+        const result = {
+          unitType: uType,
+          unitValue: valid ? uVal : null,
+          perL: null,       // €/L (da L o ml)
+          perWash: null,    // €/lavaggio
+          perKg: null,      // €/kg (da kg o g)
+          unitLabel: null,  // es. "€ 5,19 / L", "€ 0,27 / lav.", "€ 4,20 / kg"
+        };
+
+        if (!valid || uType === 'none') return result;
+
+        if (uType === 'l') {
+          result.perL = p / uVal;
+          result.unitLabel = `${formatEur(result.perL)} / L`;
+        } else if (uType === 'ml') {
+          const liters = uVal / 1000;
+          result.perL = p / liters;
+          result.unitLabel = `${formatEur(result.perL)} / L`;
+        } else if (uType === 'washes') {
+          result.perWash = p / uVal;
+          result.unitLabel = `${formatEur(result.perWash)} / lav.`;
+        } else if (uType === 'kg') {
+          result.perKg = p / uVal;
+          result.unitLabel = `${formatEur(result.perKg)} / kg`;
+        } else if (uType === 'g') {
+          const kg = uVal / 1000;
+          result.perKg = p / kg;
+          result.unitLabel = `${formatEur(result.perKg)} / kg`;
+        }
+        return result;
+      }
+
+      function updateUnitInputState() {
+        const uType = el.unitTypeSelect.value;
+        const isEnabled = uType !== 'none';
+        el.unitValueInput.disabled = !isEnabled;
+        if (!isEnabled) {
+          el.unitValueInput.value = '';
+        }
+        updateUnitPreviewBadge();
+      }
+
+      function updateUnitPreviewBadge() {
+        const price = parseFloat(el.priceInput.value);
+        const uType = el.unitTypeSelect.value;
+        const uVal = parseFloat(el.unitValueInput.value);
+        const metrics = computeUnitMetrics(price, uType, uVal);
+
+        if (metrics.unitLabel) {
+          el.unitPreviewBadge.textContent = `Unitario: ${metrics.unitLabel}`;
+          el.unitPreviewBadge.className =
+            'text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full';
+        } else {
+          el.unitPreviewBadge.textContent = 'Prezzo unitario: —';
+          el.unitPreviewBadge.className =
+            'text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full';
+        }
+      }
+
+      function formatDate(iso) {
+        try {
+          return new Date(iso).toLocaleDateString('it-IT', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          });
+        } catch {
+          return '';
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+          localStorage.setItem(STORAGE_KEYS.CUSTOM_STORES, JSON.stringify(state.customStores));
+        } catch (err) {
+          showToast('Impossibile salvare in localStorage', 'error');
+        }
+      }
+
+      function buildDemoEntries() {
+        const now = Date.now();
+        const rows = [];
+        DEMO_PRODUCTS.forEach((prod, pIdx) => {
+          prod.samples.forEach((s, sIdx) => {
+            rows.push({
+              id: `demo-${pIdx}-${sIdx}-${Math.random().toString(36).slice(2, 7)}`,
+              barcode: prod.barcode,
+              name: prod.name,
+              format: prod.format,
+              unitType: prod.unitType,
+              unitValue: prod.unitValue,
+              store: s.store,
+              price: Number(s.price),
+              note: s.note,
+              createdAt: new Date(now - s.daysAgo * 86400000).toISOString(),
+            });
+          });
+        });
+        return rows;
+      }
+
+      function sanitizeImportedEntry(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const barcode = String(raw.barcode || '').trim();
+        const store = String(raw.store || '').trim();
+        const price = Number(raw.price);
+        if (!barcode || !store || !Number.isFinite(price) || price <= 0) return null;
+
+        const unitType = normalizeUnitType(raw.unitType);
+        const rawUnitVal = Number(raw.unitValue);
+        const unitValue = unitType !== 'none' && Number.isFinite(rawUnitVal) && rawUnitVal > 0 ? rawUnitVal : null;
+
+        return {
+          id: String(raw.id || `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
+          barcode,
+          name: String(raw.name || '').trim(),
+          format: String(raw.format || '').trim(),
+          unitType,
+          unitValue,
+          store,
+          price,
+          note: String(raw.note || '').trim(),
+          createdAt: raw.createdAt || new Date().toISOString(),
+        };
+      }
+
+      function loadState() {
+        try {
+          const rawEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
+          const rawStores = localStorage.getItem(STORAGE_KEYS.CUSTOM_STORES);
+          state.customStores = rawStores ? JSON.parse(rawStores) : [];
+          if (rawEntries === null) {
+            state.entries = buildDemoEntries();
+            saveState();
+          } else {
+            const parsed = JSON.parse(rawEntries) || [];
+            state.entries = Array.isArray(parsed)
+              ? parsed.map(sanitizeImportedEntry).filter(Boolean)
+              : [];
+          }
+        } catch {
+          state.entries = buildDemoEntries();
+          state.customStores = [];
+        }
+      }
+
+      // Navigazione Tab
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        Object.entries(el.tabs).forEach(([key, section]) => {
+          section.classList.toggle('hidden', key !== tabName);
+        });
+        el.navBtns.forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('text-indigo-600', active);
+          btn.classList.toggle('bg-indigo-50/80', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('text-slate-500', !active);
+          btn.classList.toggle('font-medium', !active);
+        });
+        if (tabName !== 'scanner') {
+          stopCamera();
+        }
+        if (tabName === 'compare') {
+          renderCompare();
+        } else if (tabName === 'stores') {
+          renderStoresTab();
+        }
+      }
+
+      // Rendering selettori rivenditori
+      function renderStoreSelects() {
+        const stores = getAllStores();
+        const currentStore = el.storeSelect.value;
+        el.storeSelect.innerHTML = stores
+          .map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`)
+          .join('');
+        if (currentStore && stores.includes(currentStore)) {
+          el.storeSelect.value = currentStore;
+        }
+
+        const currentFilter = state.filterStore;
+        el.filterStoreSelect.innerHTML =
+          '<option value="">Tutti i rivenditori</option>' +
+          stores.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        el.filterStoreSelect.value = currentFilter;
+      }
+
+      function renderDemoCodes() {
+        el.demoCodes.innerHTML = DEMO_PRODUCTS.map(
+          (p) => `
+          <button
+            type="button"
+            data-barcode="${escapeHtml(p.barcode)}"
+            data-name="${escapeHtml(p.name)}"
+            data-format="${escapeHtml(p.format)}"
+            data-unit-type="${escapeHtml(p.unitType || 'none')}"
+            data-unit-value="${escapeHtml(p.unitValue || '')}"
+            class="demo-chip shrink-0 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 text-left transition"
+          >
+            <div class="text-xs font-semibold text-slate-800">${escapeHtml(p.name)}</div>
+            <div class="text-[10px] font-mono text-slate-500">${escapeHtml(p.barcode)}</div>
+          </button>
+        `
+        ).join('');
+
+        el.demoCodes.querySelectorAll('.demo-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            el.barcodeInput.value = btn.dataset.barcode;
+            el.productNameInput.value = btn.dataset.name;
+            el.formatInput.value = btn.dataset.format;
+            el.unitTypeSelect.value = btn.dataset.unitType || 'none';
+            updateUnitInputState();
+            el.unitValueInput.value = btn.dataset.unitValue || '';
+            updateUnitPreviewBadge();
+            el.priceInput.focus();
+            showToast(`Caricato ${btn.dataset.name}`, 'info');
+          });
+        });
+      }
+
+      function updateHeaderStats() {
+        const uniqueBarcodes = new Set(state.entries.map((e) => e.barcode)).size;
+        el.headerStats.innerHTML = `
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+            ${state.entries.length} rilevazioni · ${uniqueBarcodes} prodotti
+          </span>
+        `;
+      }
+
+      // Fotocamera & BarcodeDetector
+      async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el.cameraStatus.textContent = 'Fotocamera non supportata in questo browser';
+          showToast('Usa inserimento manuale o codici demo', 'info');
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false,
+          });
+          state.stream = stream;
+          state.cameraActive = true;
+          el.cameraVideo.srcObject = stream;
+          el.cameraVideo.classList.remove('hidden');
+          el.cameraPlaceholder.classList.add('hidden');
+          el.scanOverlay.classList.remove('hidden');
+          await el.cameraVideo.play();
+
+          el.btnToggleCamera.textContent = 'Ferma fotocamera';
+          el.cameraStatus.textContent = 'Fotocamera attiva — inquadra il barcode';
+
+          if ('BarcodeDetector' in window) {
+            try {
+              state.detector = new window.BarcodeDetector({
+                formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+              });
+              scanLoop();
+            } catch {
+              el.cameraStatus.textContent = 'BarcodeDetector non disponibile: inserisci il codice a mano';
+            }
+          } else {
+            el.cameraStatus.textContent = 'Scansione automatica non supportata: inserisci il codice a mano';
+          }
+        } catch (err) {
+          el.cameraStatus.textContent = 'Permesso fotocamera negato o non disponibile';
+          showToast('Impossibile accedere alla fotocamera', 'error');
+        }
+      }
+
+      function stopCamera() {
+        state.cameraActive = false;
+        if (state.scanRafId) {
+          cancelAnimationFrame(state.scanRafId);
+          state.scanRafId = null;
+        }
+        if (state.stream) {
+          state.stream.getTracks().forEach((t) => t.stop());
+          state.stream = null;
+        }
+        el.cameraVideo.pause();
+        el.cameraVideo.srcObject = null;
+        el.cameraVideo.classList.add('hidden');
+        el.cameraPlaceholder.classList.remove('hidden');
+        el.scanOverlay.classList.add('hidden');
+        el.btnToggleCamera.textContent = 'Avvia fotocamera';
+        el.cameraStatus.textContent = 'EAN-13, UPC-A, Code 128';
+      }
+
+      async function scanLoop() {
+        if (!state.cameraActive || !state.detector || el.cameraVideo.readyState < 2) {
+          if (state.cameraActive) {
+            state.scanRafId = requestAnimationFrame(scanLoop);
+          }
+          return;
+        }
+        try {
+          const barcodes = await state.detector.detect(el.cameraVideo);
+          if (barcodes && barcodes.length > 0) {
+            const raw = (barcodes[0].rawValue || '').trim();
+            if (raw) {
+              el.barcodeInput.value = raw;
+              stopCamera();
+              el.priceInput.focus();
+              showToast(`Codice rilevato: ${raw}`, 'success');
+              return;
+            }
+          }
+        } catch {
+          // Ignora frame non decodificabili e continua
+        }
+        state.scanRafId = requestAnimationFrame(scanLoop);
+      }
+
+      // Confronto prezzi (supporta Prezzo totale, €/L, €/lavaggio)
+      function getMetricValueForEntry(item, mode) {
+        const metrics = computeUnitMetrics(item.price, item.unitType, item.unitValue);
+        if (mode === 'per_l') return metrics.perL;
+        if (mode === 'per_wash') return metrics.perWash;
+        return Number(item.price);
+      }
+
+      function formatMetricSuffix(mode) {
+        if (mode === 'per_l') return '/ L';
+        if (mode === 'per_wash') return '/ lav.';
+        return '';
+      }
+
+      function renderCompareModeButtons() {
+        el.compareModeBtns.forEach((btn) => {
+          const active = btn.dataset.mode === state.compareMode;
+          btn.className = active
+            ? 'compare-mode-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white text-indigo-700 shadow-sm transition'
+            : 'compare-mode-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        });
+      }
+
+      function renderCompare() {
+        renderCompareModeButtons();
+        const q = state.searchQuery.trim().toLowerCase();
+        const storeFilter = state.filterStore;
+        const mode = state.compareMode;
+
+        const filtered = state.entries.filter((entry) => {
+          if (storeFilter && entry.store !== storeFilter) return false;
+          if (!q) return true;
+          const hay = `${entry.barcode} ${entry.name} ${entry.format} ${entry.store} ${entry.note}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          el.compareList.innerHTML = `
+            <div class="bg-white rounded-3xl border border-slate-200/90 p-8 text-center">
+              <p class="text-sm font-semibold text-slate-700">Nessuna rilevazione trovata</p>
+              <p class="text-xs text-slate-500 mt-1">Prova a cambiare filtro o aggiungi una scansione nella tab Scanner.</p>
+            </div>
+          `;
+          return;
+        }
+
+        // Raggruppa per barcode
+        const groupsMap = new Map();
+        filtered.forEach((entry) => {
+          if (!groupsMap.has(entry.barcode)) {
+            groupsMap.set(entry.barcode, []);
+          }
+          groupsMap.get(entry.barcode).push(entry);
+        });
+
+        const html = Array.from(groupsMap.entries())
+          .map(([barcode, items]) => {
+            const enriched = items.map((item) => {
+              const metrics = computeUnitMetrics(item.price, item.unitType, item.unitValue);
+              const metricVal = getMetricValueForEntry(item, mode);
+              return { item, metrics, metricVal };
+            });
+
+            const comparable = enriched.filter((e) => typeof e.metricVal === 'number' && Number.isFinite(e.metricVal));
+            const sorted = [...enriched].sort((a, b) => {
+              const aOk = typeof a.metricVal === 'number' && Number.isFinite(a.metricVal);
+              const bOk = typeof b.metricVal === 'number' && Number.isFinite(b.metricVal);
+              if (aOk && bOk && a.metricVal !== b.metricVal) return a.metricVal - b.metricVal;
+              if (aOk && !bOk) return -1;
+              if (!aOk && bOk) return 1;
+              return a.item.price - b.item.price || new Date(b.item.createdAt) - new Date(a.item.createdAt);
+            });
+
+            const bestVal = comparable.length > 0 ? Math.min(...comparable.map((e) => e.metricVal)) : sorted[0].item.price;
+            const title = sorted.find((e) => e.item.name)?.item.name || `Prodotto ${barcode}`;
+            const format = sorted.find((e) => e.item.format)?.item.format || '';
+            const suffix = formatMetricSuffix(mode);
+
+            const rowsHtml = sorted
+              .map(({ item, metrics, metricVal }) => {
+                const hasComparable = typeof metricVal === 'number' && Number.isFinite(metricVal);
+                const isBest = hasComparable && Math.abs(metricVal - bestVal) < 1e-9;
+                const diffVal = hasComparable ? metricVal - bestVal : null;
+                const diffPct = hasComparable && bestVal > 0 ? (diffVal / bestVal) * 100 : null;
+
+                let deltaBadge = '';
+                if (!hasComparable) {
+                  deltaBadge =
+                    '<span class="text-[11px] font-medium text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full">Dato unità assente</span>';
+                } else if (isBest) {
+                  deltaBadge =
+                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white">Miglior prezzo</span>';
+                } else {
+                  deltaBadge = `<span class="text-[11px] font-semibold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full">+${formatEur(diffVal)}${suffix ? ` ${suffix}` : ''} (+${diffPct.toFixed(0)}%)</span>`;
+                }
+
+                const primaryPriceText =
+                  mode === 'total'
+                    ? formatEur(item.price)
+                    : hasComparable
+                    ? `${formatEur(metricVal)} ${suffix}`
+                    : formatEur(item.price);
+
+                const secondaryPriceText =
+                  mode === 'total'
+                    ? metrics.unitLabel
+                      ? `Unitario: ${metrics.unitLabel}`
+                      : null
+                    : `Totale: ${formatEur(item.price)}${metrics.unitLabel ? ` · ${metrics.unitLabel}` : ''}`;
+
+                return `
+                  <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-2xl ${isBest ? 'bg-emerald-50/90 border border-emerald-200/80' : 'bg-slate-50 border border-slate-100'}">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-bold text-slate-900">${escapeHtml(item.store)}</span>
+                        ${deltaBadge}
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
+                        <span>${formatDate(item.createdAt)}</span>
+                        ${secondaryPriceText ? `<span class="font-medium text-slate-600">· ${escapeHtml(secondaryPriceText)}</span>` : ''}
+                        ${item.note ? `<span>· ${escapeHtml(item.note)}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      <span class="text-base font-extrabold ${isBest ? 'text-emerald-700' : 'text-slate-900'}">${escapeHtml(primaryPriceText)}</span>
+                      <button
+                        type="button"
+                        data-delete-id="${escapeHtml(item.id)}"
+                        title="Elimina rilevazione"
+                        class="delete-entry-btn p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            const headerPriceText =
+              comparable.length > 0
+                ? `${formatEur(bestVal)}${suffix ? ` ${suffix}` : ''}`
+                : formatEur(sorted[0].item.price);
+
+            return `
+              <article class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">${escapeHtml(title)}</h3>
+                    <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                      <span class="font-mono bg-slate-100 px-2 py-0.5 rounded-lg text-slate-700">${escapeHtml(barcode)}</span>
+                      ${format ? `<span>${escapeHtml(format)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-[10px] uppercase tracking-wider font-semibold text-emerald-700">Min ${mode === 'total' ? 'tot' : mode === 'per_l' ? '€/L' : '€/lav.'}</div>
+                    <div class="text-base font-extrabold text-emerald-700">${escapeHtml(headerPriceText)}</div>
+                  </div>
+                </div>
+                <div class="space-y-2">${rowsHtml}</div>
+              </article>
+            `;
+          })
+          .join('');
+
+        el.compareList.innerHTML = html;
+
+        el.compareList.querySelectorAll('.delete-entry-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.deleteId;
+            state.entries = state.entries.filter((e) => e.id !== id);
+            saveState();
+            updateHeaderStats();
+            renderCompare();
+            showToast('Rilevazione eliminata', 'info');
+          });
+        });
+      }
+
+      // Tab Negozi & Backup
+      function renderStoresTab() {
+        const all = getAllStores();
+        el.storesChips.innerHTML = all
+          .map((store) => {
+            const isCustom = state.customStores.includes(store);
+            return `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
+                isCustom ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-700'
+              }">
+                ${escapeHtml(store)}
+                ${
+                  isCustom
+                    ? `<button type="button" data-remove-store="${escapeHtml(store)}" class="remove-store-btn text-indigo-500 hover:text-rose-600 font-bold" title="Rimuovi">×</button>`
+                    : ''
+                }
+              </span>
+            `;
+          })
+          .join('');
+
+        el.storesChips.querySelectorAll('.remove-store-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const name = btn.dataset.removeStore;
+            state.customStores = state.customStores.filter((s) => s !== name);
+            saveState();
+            renderStoreSelects();
+            renderStoresTab();
+            showToast(`Rimosso ${name}`, 'info');
+          });
+        });
+      }
+
+      function addCustomStore(rawName) {
+        const name = String(rawName || '').trim();
+        if (!name) return false;
+        const exists = getAllStores().some((s) => s.toLowerCase() === name.toLowerCase());
+        if (exists) {
+          showToast('Rivenditore già presente', 'info');
+          return name;
+        }
+        state.customStores.push(name);
+        saveState();
+        renderStoreSelects();
+        renderStoresTab();
+        showToast(`Aggiunto ${name}`, 'success');
+        return name;
+      }
+
+      // Event Listeners
+      function bindEvents() {
+        el.navBtns.forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        el.btnToggleCamera.addEventListener('click', () => {
+          if (state.cameraActive) stopCamera();
+          else startCamera();
+        });
+
+        el.btnQuickAddStore.addEventListener('click', () => {
+          switchTab('stores');
+          setTimeout(() => el.newStoreInput.focus(), 100);
+        });
+
+        el.btnClearForm.addEventListener('click', () => {
+          el.priceForm.reset();
+          updateUnitInputState();
+          el.barcodeInput.focus();
+        });
+
+        el.unitTypeSelect.addEventListener('change', updateUnitInputState);
+        el.unitValueInput.addEventListener('input', updateUnitPreviewBadge);
+        el.priceInput.addEventListener('input', updateUnitPreviewBadge);
+
+        el.priceForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const barcode = el.barcodeInput.value.trim();
+          const price = parseFloat(el.priceInput.value);
+          const store = el.storeSelect.value;
+          const name = el.productNameInput.value.trim();
+          const format = el.formatInput.value.trim();
+          const unitType = normalizeUnitType(el.unitTypeSelect.value);
+          const rawUnitVal = parseFloat(el.unitValueInput.value);
+          const unitValue = unitType !== 'none' && Number.isFinite(rawUnitVal) && rawUnitVal > 0 ? rawUnitVal : null;
+          const note = el.noteInput.value.trim();
+
+          if (!barcode || Number.isNaN(price) || price <= 0 || !store) {
+            showToast('Controlla codice a barre, importo e negozio', 'error');
+            return;
+          }
+
+          if (unitType !== 'none' && unitValue === null) {
+            showToast('Inserisci un valore numerico valido per l’unità scelta', 'error');
+            el.unitValueInput.focus();
+            return;
+          }
+
+          state.entries.unshift({
+            id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            barcode,
+            name,
+            format,
+            unitType,
+            unitValue,
+            store,
+            price,
+            note,
+            createdAt: new Date().toISOString(),
+          });
+
+          saveState();
+          updateHeaderStats();
+          el.priceInput.value = '';
+          el.unitValueInput.value = '';
+          el.noteInput.value = '';
+          updateUnitPreviewBadge();
+          showToast(`Salvato ${formatEur(price)} da ${store}`, 'success');
+        });
+
+        el.searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderCompare();
+        });
+
+        el.filterStoreSelect.addEventListener('change', (e) => {
+          state.filterStore = e.target.value;
+          renderCompare();
+        });
+
+        el.btnResetFilters.addEventListener('click', () => {
+          state.searchQuery = '';
+          state.filterStore = '';
+          state.compareMode = 'total';
+          el.searchInput.value = '';
+          el.filterStoreSelect.value = '';
+          renderCompare();
+        });
+
+        el.compareModeBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.compareMode = btn.dataset.mode || 'total';
+            renderCompare();
+          });
+        });
+
+        el.addStoreForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const added = addCustomStore(el.newStoreInput.value);
+          if (added) {
+            el.storeSelect.value = added;
+            el.newStoreInput.value = '';
+          }
+        });
+
+        el.btnExportJson.addEventListener('click', () => {
+          const payload = {
+            app: 'DetersiviScan',
+            exportedAt: new Date().toISOString(),
+            customStores: state.customStores,
+            entries: state.entries,
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `detersiviscan-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup JSON esportato', 'success');
+        });
+
+        el.importJsonInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (!Array.isArray(parsed.entries)) {
+              throw new Error('Formato non valido');
+            }
+            state.entries = parsed.entries.map(sanitizeImportedEntry).filter(Boolean);
+            state.customStores = Array.isArray(parsed.customStores) ? parsed.customStores : [];
+            saveState();
+            updateHeaderStats();
+            renderStoreSelects();
+            renderStoresTab();
+            renderCompare();
+            showToast(`Importate ${state.entries.length} rilevazioni`, 'success');
+          } catch {
+            showToast('File JSON non valido', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        });
+
+        el.btnRestoreDemo.addEventListener('click', () => {
+          state.entries = buildDemoEntries();
+          saveState();
+          updateHeaderStats();
+          renderCompare();
+          showToast('Dati demo ripristinati', 'info');
+        });
+
+        el.btnClearAllData.addEventListener('click', () => {
+          state.entries = [];
+          state.customStores = [];
+          saveState();
+          updateHeaderStats();
+          renderStoreSelects();
+          renderStoresTab();
+          renderCompare();
+          showToast('Tutti i dati locali sono stati eliminati', 'info');
+        });
+
+        window.addEventListener('pagehide', stopCamera);
+      }
+
+      // Avvio
+      loadState();
+      renderStoreSelects();
+      renderDemoCodes();
+      updateUnitInputState();
+      updateHeaderStats();
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
